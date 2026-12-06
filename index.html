@@ -175,6 +175,8 @@ details.guide{margin-top:6px;font-size:13.5px}details.guide summary{color:#ffb27
 .cyc::-webkit-scrollbar{display:none}
 .cyc .c{flex:none;width:54px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;cursor:pointer}
 .cyc .c .l{font-size:10.5px;color:var(--muted)}
+.cyc .c.on{border-color:var(--acc);background:#2a1a0e}
+.cyc.wd{display:grid;grid-template-columns:repeat(7,1fr)}.cyc.wd .c{width:auto}
 .cyc .c .t{font-weight:750;font-size:14px;color:var(--acc);margin-top:3px;min-height:18px}
 .wlb{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 5px;color:#111}
 .bars .b{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
@@ -228,7 +230,7 @@ details.guide{margin-top:6px;font-size:13.5px}details.guide summary{color:#ffb27
 
 <script>
 'use strict';
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 /* ---------- Basis ---------- */
 const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1385,6 +1387,8 @@ const PAT={knee:['kniebeuge','goblet','beinpresse','split_squat'],knee2:['beinpr
  biceps:['kh_curls','sz_curls','hammer_curls'],biceps2:['schraegbank_curls','hammer_curls','kh_curls'],triceps:['pushdown','overhead_ext','skullcrusher'],triceps2:['overhead_ext','pushdown','skullcrusher'],
  core:['kabel_crunch','plank','pallof','dead_bug'],core2:['pallof','dead_bug','plank','seitstuetz'],core3:['seitstuetz','bird_dog','beinheben','ab_wheel'],
  shrot:['aussenrot_kabel','aussenrot_liegend','face_pulls'],backx:['hyperext','bird_dog'],forearm:['farmers_walk','handgelenk_curls'],
+ thrust:['hip_thrust','glute_bridge','kb_swing'],hingeG:['rdl','einbein_rdl','hyperext','kreuzheben'],uni:['split_squat','ausfallschritt','step_up','goblet'],uni2:['step_up','ausfallschritt','split_squat','goblet'],
+ press:['beinpresse','goblet','kniebeuge','split_squat'],abd:['abduktoren_masch','seitl_abduktion','monster_walk'],kick:['kabel_kickback','step_up','glute_bridge'],abs:['kabel_crunch','beinheben','mcgill_curlup','dead_bug'],
  cardio:['crosstrainer','ergometer','rudergeraet']};
 const GA={n:'Ganzkörper A',s:['knee','hpush','vpull','hinge2','lateral','core']};
 const GB={n:'Ganzkörper B',s:['hinge','vpush','hpull','knee2','biceps','triceps','calf','core2']};
@@ -1435,7 +1439,31 @@ const TPL={
   for:'Alle, die stärker werden wollen',d:'Wenige schwere Grundübungen, A und B im Wechsel. Gewicht in kleinen Schritten steigern.',pro:['Einfach, messbarer Kraftzuwachs'],con:['Technik der Grundübungen muss sitzen']},
  gesund2:{n:'Gesundheit & Haltung 2×',f:2,lv:'anf',time:'45–60 min',goal:'gesund',w:[0,1,0,0,1,0,0],
   days:[{n:'Haltung A',s:['goblet','brust_rudern','glute_bridge','aussenrot_kabel','y_raise','dead_bug','nackenbeuger']},{n:'Haltung B',s:['step_up','latzug','liegestuetze','seitl_abduktion','face_pulls','seitstuetz','bird_dog','huftbeuger']}],
-  for:'Schreibtisch, Rückenschmerz-Prävention, viel Sitzen im Dienst',d:'Kräftigt gezielt Rücken, Schulterblattmuskeln, tiefe Rumpf- und Hüftmuskeln.',pro:['Gelenkschonend','Fokus auf vernachlässigte Muskeln'],con:['Weniger Fokus auf Muskelmasse']}
+  for:'Schreibtisch, Rückenschmerz-Prävention, viel Sitzen im Dienst',d:'Kräftigt gezielt Rücken, Schulterblattmuskeln, tiefe Rumpf- und Hüftmuskeln.',pro:['Gelenkschonend','Fokus auf vernachlässigte Muskeln'],con:['Weniger Fokus auf Muskelmasse']},
+ bbp3:{n:'Bauch · Beine · Po 3×',f:3,lv:'anf',time:'60 min',fx:['bbp','po','uk','straff'],w:[1,0,1,0,1,0,0],
+  days:[{n:'Po & Beinrückseite',s:['thrust','hingeG','uni','hamcurl','abd','abs']},{n:'Oberkörper & Bauch',s:['vpull2','hpush2','hpull2','lateral','rear','core2']},{n:'Po & Oberschenkel',s:['press','uni2','thrust','kick','abd','core3']}],
+  for:'Ziel straffer Po, kräftige Beine und fester Bauch',d:'Zwei Unterkörpertage mit unterschiedlichem Schwerpunkt (Hüftstreckung bzw. Kniebeuge-Muster) und ein Oberkörper-/Bauchtag. Der Po bekommt 2× pro Woche ca. 12–16 harte Sätze.',pro:['Po und Beine im wirksamen Volumenbereich','Oberkörper bleibt für Haltung dabei'],con:['Oberkörper nur 1× pro Woche']},
+ po4:{n:'Po-Fokus 4× (UK/OK)',f:4,lv:'fort',time:'50–60 min',fx:['po','bbp'],w:[1,1,0,1,1,0,0],
+  days:[{n:'Po schwer',s:['thrust','uni','hingeG','abd','calf']},{n:'Oberkörper A',s:['vpull2','hpush2','hpull2','lateral','abs']},{n:'Po & Beinbeuger',s:['hinge','press','kick','hamcurl','abd','core2']},{n:'Oberkörper B + Po',s:['hpull','vpush','vpull','thrust','abd','core3']}],
+  for:'Fortgeschrittene, die gezielt den Po aufbauen wollen',d:'Spezialisierung: Der Po wird 3× pro Woche aus verschiedenen Winkeln trainiert (Hüftstreckung, einbeinig, Abduktion), dazu 2 Oberkörpertage.',pro:['Po ca. 16–22 harte Sätze pro Woche','Kurze Einheiten'],con:['Quadrizeps und Oberkörper mit etwas weniger Volumen']},
+ uk4:{n:'Unterkörper-betont 4×',f:4,lv:'fort',time:'60 min',fx:['uk','bbp','po'],w:[1,1,0,1,1,0,0],
+  days:[{n:'Beine & Po A',s:['knee','hinge2','quadiso','hamcurl','abd','calf']},{n:'Oberkörper',s:['hpush','hpull','vpush','vpull2','lateral','core']},{n:'Beine & Po B',s:['hinge','uni','thrust','kick','calf2','abs']},{n:'Ganzkörper',s:['press','hpush2','vpull','thrust','lateral','core3']}],
+  for:'Alle, die Beine und Po betonen wollen, ohne den Oberkörper zu vernachlässigen',d:'2 Bein-/Po-Tage, 1 Oberkörpertag und 1 Ganzkörpertag. Beine und Po 3× pro Woche, Oberkörper 2×.',pro:['Ausgewogen mit klarem Unterkörper-Schwerpunkt'],con:['4 Termine pro Woche']},
+ straff2:{n:'Straffen & Formen 2× (Ganzkörper)',f:2,lv:'anf',time:'45–60 min',fx:['straff','bbp'],w:[1,0,0,1,0,0,0],
+  days:[{n:'Ganzkörper A',s:['press','vpull2','thrust','brustpresse','abd','abs']},{n:'Ganzkörper B',s:['goblet','kabelrudern','rdl','schulterdruecken','kick','dead_bug']}],
+  for:'Einsteiger, Wiedereinsteiger, wenig Zeit – Ziel straffere Figur',d:'„Straffen“ heißt: Muskeln aufbauen und Körperfett senken. Darum Ganzkörper mit Maschinen und Kurzhanteln, Po und Bauch als Abschluss – dazu genug Eiweiß und Alltagsbewegung.',pro:['Leicht zu lernen','Po und Bauch in jeder Einheit'],con:['Für Fortgeschrittene zu wenig Volumen']},
+ bbph3:{n:'Bauch · Beine · Po Zuhause 3×',f:3,lv:'anf',time:'45 min',fx:['bbp','po','straff','uk'],home:1,w:[1,0,1,0,1,0,0],
+  days:[{n:'Home Po A',s:['hip_thrust','split_squat','rdl','seitl_abduktion','dead_bug']},{n:'Home Oberkörper & Bauch',s:['liegestuetze','kh_rudern','schulterdruecken','seitheben','mcgill_curlup','seitstuetz']},{n:'Home Po B',s:['step_up','einbein_rdl','glute_bridge','monster_walk','goblet','plank']}],
+  for:'Zu Hause mit Kurzhanteln, Miniband und Matte',d:'Hip Thrust mit Kurzhantel (Rücken am Sofa), einbeinige Übungen für viel Reiz bei wenig Gewicht, Abduktion mit Band.',pro:['Keine Anfahrt','Einbeinige Übungen machen leichte Gewichte schwer'],con:['Begrenzte Last – Sätze nah ans Muskelversagen nötig']}
+};
+/* Schwerpunkt – frei wählbar für alle; bei „Frau“ im Profil wird Bauch·Beine·Po vorgeschlagen */
+const FOCUS={
+ bal:{n:'Ausgewogen',d:'Alle Muskelgruppen gleichmäßig – die Vorlagen bleiben wie sie sind.',w:[]},
+ bbp:{n:'Bauch · Beine · Po',d:'Po und Beine 2–3× pro Woche, ca. 10–20 harte Sätze für den Po: Hip Thrust, Rumänisches Kreuzheben, Bulgarian Split Squat, Abduktion. Der Oberkörper bleibt für Haltung und Schultern im Plan.',w:['Gesäß','Beine','Core']},
+ po:{n:'Po-Fokus',d:'Der Po wird aus mehreren Winkeln trainiert: Hüftstreckung (Hip Thrust), unter Dehnung (RDL, Split Squat) und Abduktion für den seitlichen Po (Gluteus medius).',w:['Gesäß']},
+ uk:{n:'Unterkörper betont',d:'Beine und Po bekommen mehr Einheiten und Sätze, der Oberkörper läuft mit weniger Volumen mit.',w:['Beine','Gesäß']},
+ straff:{n:'Straffen & Formen',d:'„Straffen“ heißt Muskeln aufbauen und Körperfett senken. Leichte Gewichte mit sehr vielen Wiederholungen straffen nicht besser – entscheidend ist, nah ans Muskelversagen zu trainieren. Bauchübungen allein schmelzen kein Bauchfett.',w:['Gesäß','Core']},
+ ok:{n:'Oberkörper betont',d:'Mehr Sätze für Brust, Rücken, Schultern und Arme.',w:['Schultern','Rücken','Arme']}
 };
 /* Präventionsblock: rotiert pro Trainingstag */
 const PREV_SETS=[['aussenrot_kabel','dead_bug'],['y_raise','seitl_abduktion'],['face_pulls','bird_dog'],['copenhagen','tib_raise'],['nordic','seitstuetz'],['wall_slide','einbeinstand']];
@@ -1480,7 +1508,12 @@ function suggestSlots(lab,n){const L=lab.length,pick=[];n=Math.min(n,L);
  return pick.sort((a,b)=>a-b)}
 const FREQS=[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6];
 const freqHint=f=>f%1?`<div class="small muted" style="margin-top:4px">${fmtNum(f)}× heißt: im Wechsel ${Math.floor(f)} und ${Math.ceil(f)} Trainings pro Woche (Zyklus über 2 Wochen bzw. mehrere Dienstzyklen).</div>`:'';
-function makeSched(rh,lab,freq,nDays,start,rot,wmask,base){
+const pickFreq=(n,L)=>Math.round(n*7/L*10)/10;
+function makeSched(rh,lab,freq,nDays,start,rot,wmask,base,pick){
+ /* Selbst gewählte Trainingstage (pick = Indizes im Zyklus) haben Vorrang vor dem Vorschlag */
+ if(pick&&pick.length){const L=lab.length,t=Array(L).fill(null),sl=[...new Set(pick)].filter(i=>i>=0&&i<L).sort((a,b)=>a-b);
+  const fixed=!rot&&L%7===0&&sl.length%nDays===0;sl.forEach((s,k)=>t[s]=fixed?k%nDays:'x');
+  return {rh,len:L,base:base&&base<=L?base:L,start,lab:lab.slice(),t,man:sl,time:S.settings.time||'18:00'}}
  /* Halbe Einheiten (z. B. 3,5/Woche): Zyklus so oft wiederholen, bis die Zahl der Trainings ganzzahlig aufgeht */
  base=base||lab.length;{let m=1;while(m<4&&Math.abs(freq*lab.length*m/7-Math.round(freq*lab.length*m/7))>.15)m++;if(m>1)lab=Array.from({length:lab.length*m},(_,i)=>lab[i%lab.length])}
  const L=lab.length,t=Array(L).fill(null);
@@ -1536,14 +1569,26 @@ function buildDays(tpl,o){
   return {name:t.n,items}});
 }
 function generatePlan(o){
- const tpl=TPL[o.tpl],days=buildDays(tpl,o);
- const rh=RHY[o.rh]||RHY.frei,lab=o.rh==='eigen'&&o.lab?o.lab:rh.days;
+ const tpl=TPL[o.tpl],fo=FOCUS[o.focus]||FOCUS.bal;
+ if(!(tpl.fx&&tpl.fx.includes(o.focus)))o=Object.assign({},o,{weak:[...new Set(o.weak.concat(fo.w))]});
+ const days=buildDays(tpl,o);
+ const rh=RHY[o.rh]||RHY.frei,lab=o.lab&&o.lab.length?o.lab:rh.days;
  const start=rh.wk?mondayOf(todayIso()):(o.start||todayIso());
- const sched=makeSched(o.rh,lab,o.freq,days.length,start,!!tpl.rot,tpl.w);
- return {name:tpl.n+(o.goal!==(tpl.goal||'')?' · '+GOALS[o.goal].n:''),tpl:o.tpl,goal:o.goal,level:o.level,freq:o.freq,complaints:o.complaints.slice(),weak:o.weak.slice(),prev:o.prev,created:Date.now(),days,sched}}
+ const man=o.man&&o.pick&&o.pick.length?o.pick:null;
+ const sched=makeSched(o.rh,lab,man?pickFreq(man.length,lab.length):o.freq,days.length,start,!!tpl.rot,tpl.w,null,man);
+ return {name:tpl.n+(o.goal!==(tpl.goal||'')?' · '+GOALS[o.goal].n:''),tpl:o.tpl,goal:o.goal,focus:o.focus||'bal',level:o.level,freq:man?pickFreq(man.length,lab.length):o.freq,complaints:o.complaints.slice(),weak:o.weak.slice(),prev:o.prev,created:Date.now(),days,sched}}
 
 /* ---------- Assistent ---------- */
-let wiz={goal:'muskel',level:'anf',freq:3,tpl:'gk3',rh:'buero',start:todayIso(),lab:null,place:'studio',complaints:[],weak:[],prev:true};
+let wiz={goal:'muskel',level:'anf',freq:3,tpl:'gk3',rh:'buero',start:todayIso(),lab:null,place:'studio',complaints:[],weak:[],prev:true,focus:'bal',man:false,pick:[]};
+/* Geschlecht der Person, für die der Plan ist (eigenes Profil oder Partner) – nur für die Reihenfolge der Vorschläge */
+const wizSex=()=>planFor?((findPartner(planFor)||{}).sex||''):(S.profile.sex||'');
+function wizFocusDefault(){const k=planFor||'me';if(wiz._fFor===k)return;wiz._fFor=k;if(!wiz._fUser)wiz.focus=wizSex()==='f'?'bbp':'bal'}
+const wizLab=()=>wiz.lab&&wiz.lab.length?wiz.lab:(RHY[wiz.rh]||RHY.frei).days;
+const dowLbl=(start,i)=>WD[(fromIso(addDays(start,i)).getDay()+6)%7];
+let brush='A';
+const brushRow=fn=>`<div class="row wrap small" style="gap:6px;margin:6px 0 2px"><span class="muted">Antippen setzt:</span>${Object.keys(WL).filter(k=>k!=='F').map(k=>`<span onclick="brush='${k}';sheetScroll(${fn})" style="cursor:pointer;opacity:${brush===k?1:.45};${brush===k?'outline:2px solid var(--acc);outline-offset:1px;border-radius:5px':''}">${wlBadge(k)}</span>`).join('')}<span class="muted">· nochmal = frei</span></div>`;
+const brushed=v=>v===brush?'F':brush;
+function wizCyc(i){const lab=wizLab().slice();lab[i]=brushed(lab[i]);wiz.lab=lab;if(wiz.man)wiz.pick=wiz.pick.filter(j=>j<lab.length);sheetScroll(planWizard)}
 function rankTpl(){
  return Object.entries(TPL).map(([k,t])=>{let s=-Math.abs(t.f-wiz.freq)*3;
   if(t.lv==='anf'&&wiz.level==='anf')s+=1.5;if(t.lv==='pro'&&wiz.level==='anf')s-=3;if(t.lv==='anf'&&wiz.level==='fort'&&!['gk2','gk3','kurz2'].includes(k))s-=.5;
@@ -1551,39 +1596,60 @@ function rankTpl(){
   if(t.home)s+=wiz.place==='home'?4:-2;else if(wiz.place==='home'&&k!=='gesund2')s-=1.5;
   const rh=RHY[wiz.rh];if(rh&&!rh.wk&&(t.rot||['gk2','gk3','kurz2'].includes(k)))s+=1.2;if(rh&&!rh.wk&&['split4','split5','ppl6','ulppl5'].includes(k))s-=1.5;
   if(['split3','split4','split5','ppl3'].includes(k))s-=.4;
+  const fo=wiz.focus||'bal';if(fo!=='bal'){if(t.fx&&t.fx.includes(fo))s+=(t.fx[0]===fo?6:4)-(t.home&&wiz.place!=='home'?4:0);else s-=t.fx?1:1.5}else if(t.fx)s-=2.5;
   return [k,t,s]}).sort((a,b)=>b[2]-a[2])}
 function planWizard(){
  if(!wiz._pf){wiz._pf=1;const p=S.profile;if(p.goal&&GOALS[p.goal])wiz.goal=p.goal;if(p.complaints.length)wiz.complaints=p.complaints.filter(c=>COMPLAINTS[c]);if(p.goal)wiz.tpl=rankTpl()[0][0]}
+ {const was=wiz.focus;wizFocusDefault();if(was!==wiz.focus)wiz.tpl=rankTpl()[0][0]}
  const chip=(k,v,lbl,multi)=>{const on=multi?wiz[k].includes(v):wiz[k]===v;return `<button class="chip ${on?'on':''}" onclick="wizSet('${k}','${v}',${multi})">${lbl}</button>`};
  const ranked=rankTpl(),best=ranked[0][0];
  const rh=RHY[wiz.rh];
  openSheet(`<h2>Plan erstellen</h2><p class="muted small" style="margin:0">In 1 Minute zum passenden Plan. Alles lässt sich danach frei bearbeiten.</p>
  <label class="lbl">Für wen?</label>${forChips('planWizard')}
+ ${planFor&&findPartner(planFor)?`<div class="row wrap small" style="margin-top:8px;gap:6px"><span class="muted">${esc(partnerName(planFor))} ist (optional):</span>${[['f','Frau'],['m','Mann'],['','keine Angabe']].map(([v,l])=>`<button class="chip ${(findPartner(planFor).sex||'')===v?'on':''}" style="padding:5px 10px" onclick="partnerSex('${v}')">${l}</button>`).join('')}</div>`:''}
  <label class="lbl">1 · Ziel</label><div class="chips">${Object.entries(GOALS).map(([k,g])=>chip('goal',k,g.n)).join('')}</div>
  <div class="small muted" style="margin-top:6px">${esc(GOALS[wiz.goal].d)}</div>
- <label class="lbl">2 · Erfahrung & Ort</label><div class="chips">${chip('level','anf','Einsteiger')}${chip('level','fort','Fortgeschritten')}<span style="width:10px"></span>${chip('place','studio','Studio')}${chip('place','home','Zuhause')}</div>
- <label class="lbl">3 · Arbeitsrhythmus</label><select onchange="wizSet('rh',this.value)">${Object.entries(RHY).map(([k,r])=>`<option value="${k}" ${k===wiz.rh?'selected':''}>${esc(r.n)}</option>`).join('')}</select>
- ${!rh.wk?`<label class="lbl">Erster Tag dieses Rhythmus (z. B. dein nächster erster Frühdienst / 24-h-Dienst)</label><input type="date" value="${wiz.start}" onchange="wiz.start=this.value">`:''}
+ <label class="lbl">2 · Schwerpunkt <span class="muted">(für alle frei wählbar)</span></label><div class="chips">${(wizSex()==='f'?['bbp','po','uk','straff','bal','ok']:['bal','bbp','po','uk','straff','ok']).map(k=>chip('focus',k,esc(FOCUS[k].n))).join('')}</div>
+ <div class="small muted" style="margin-top:6px">${esc(FOCUS[wiz.focus].d)}</div>
+ <label class="lbl">3 · Erfahrung & Ort</label><div class="chips">${chip('level','anf','Einsteiger')}${chip('level','fort','Fortgeschritten')}<span style="width:10px"></span>${chip('place','studio','Studio')}${chip('place','home','Zuhause')}</div>
+ <label class="lbl">4 · Arbeitsrhythmus</label><select onchange="wizSet('rh',this.value)">${Object.entries(RHY).map(([k,r])=>`<option value="${k}" ${k===wiz.rh?'selected':''}>${esc(r.n)}</option>`).join('')}</select>
+ ${!rh.wk?`<label class="lbl">Erster Tag dieses Rhythmus (z. B. dein nächster erster Frühdienst / 24-h-Dienst)</label><input type="date" value="${wiz.start}" onchange="wiz.start=this.value;sheetScroll(planWizard)">`:''}
  ${wiz.rh==='eigen'?`<div class="small muted" style="margin-top:6px">Den eigenen Rhythmus stellst du nach dem Erstellen unter Plan → „Mein Rhythmus“ Tag für Tag ein (beliebige Länge bis 42 Tage).</div>`:''}
- <div style="margin-top:8px">${(wiz.rh==='eigen'&&wiz.lab?wiz.lab:rh.days).map(c=>wlBadge(c)).join(' ')}</div>
- <label class="lbl">4 · Trainings pro Woche (im Schnitt)</label><div class="chips">${FREQS.filter(d=>d>=1.5).map(d=>chip('freq',d,fmtNum(d)+'×')).join('')}</div>${freqHint(wiz.freq)}
- <label class="lbl">5 · Vorlage <span class="muted">(passend sortiert)</span></label>
+ <div class="cyc ${rh.wk&&wizLab().length===7?'wd':''}" style="margin-top:8px">${wizLab().map((c,i)=>`<div class="c" onclick="wizCyc(${i})"><div class="l">${rh.wk&&wizLab().length%7===0?WD[i%7]:(wizLab().length%7===0?dowLbl(wiz.start,i)+' '+(Math.floor(i/7)+1):'Tag '+(i+1))}</div>${wlBadge(c)}</div>`).join('')}</div>
+ ${brushRow('planWizard')}<div class="small muted">Tage antippen, um deinen Dienstplan anzupassen – z. B. bei Arbeit Mi–Fr einfach Mo und Di antippen.</div>
+ <label class="lbl">5 · Trainingstage</label><div class="chips"><button class="chip ${!wiz.man?'on':''}" onclick="wizMan(false)">Automatisch vorschlagen</button><button class="chip ${wiz.man?'on':''}" onclick="wizMan(true)">Selbst wählen</button></div>
+ ${wiz.man?pickGrid(wizLab(),wiz.pick,RHY[wiz.rh]&&RHY[wiz.rh].wk,'wizPick',(TPL[wiz.tpl]||{}).days.length,!!(TPL[wiz.tpl]||{}).rot,i=>String.fromCharCode(65+i),wiz.start):`<div class="small muted" style="margin:8px 0 6px">Trainings pro Woche (im Schnitt)</div><div class="chips">${FREQS.filter(d=>d>=1.5).map(d=>chip('freq',d,fmtNum(d)+'×')).join('')}</div>${freqHint(wiz.freq)}`}
+ <label class="lbl">6 · Vorlage <span class="muted">(passend sortiert)</span></label>
  ${ranked.map(([k,t])=>`<div class="tpl ${k===wiz.tpl?'on':''}" onclick="wizSet('tpl','${k}')"><div class="h"><b>${esc(t.n)}</b>${k===best?'<span class="tag acc">Empfohlen</span>':''}</div><div class="small muted" style="margin-top:3px">${esc(t.for)} · ${esc(t.time)}</div></div>`).join('')}
- <label class="lbl">6 · Schwachstellen / Schwerpunkt (optional)</label><div class="chips">${Object.keys(WEAK).map(w=>chip('weak',w,w,true)).join('')}</div>
- <label class="lbl">7 · Beschwerden (optional)</label><div class="chips">${Object.entries(COMPLAINTS).map(([k,v])=>chip('complaints',k,v,true)).join('')}</div>
+ <label class="lbl">7 · Einzelne Muskeln zusätzlich betonen (optional)</label><div class="chips">${Object.keys(WEAK).map(w=>chip('weak',w,w,true)).join('')}</div>
+ <label class="lbl">8 · Beschwerden (optional)</label><div class="chips">${Object.entries(COMPLAINTS).map(([k,v])=>chip('complaints',k,v,true)).join('')}</div>
  ${wiz.complaints.length?`<div class="warnbox" style="margin-top:10px">Belastende Übungen werden ersetzt. Bei akuten oder anhaltenden Schmerzen bitte ärztlich bzw. physiotherapeutisch abklären lassen.</div>`:''}
- <label class="lbl">8 · Präventionsblock</label><div class="chips">${chip('prev','1','Ja, 2 kurze Übungen für tiefe Muskeln pro Training')}${chip('prev','0','Nein')}</div>
+ <label class="lbl">9 · Präventionsblock</label><div class="chips">${chip('prev','1','Ja, 2 kurze Übungen für tiefe Muskeln pro Training')}${chip('prev','0','Nein')}</div>
  <button class="btn pri block" style="margin-top:18px" onclick="makePlan()">Plan erstellen</button>
  <button class="btn ghost block" style="margin-top:8px" onclick="emptyPlan()">Lieber eigenen Plan von Grund auf</button>`);
 }
+/* Raster zum Antippen der Trainingstage (Woche oder Schichtzyklus) */
+function pickGrid(lab,pick,wk,fn,nDays,rot,code,start){const L=lab.length,sl=pick.slice().sort((a,b)=>a-b),fixed=!rot&&L%7===0&&nDays&&sl.length%nDays===0;
+ const lb=i=>wk&&L%7===0?WD[i%7]+(L>7?' '+(Math.floor(i/7)+1):''):(L%7===0&&start?dowLbl(start,i)+' '+(Math.floor(i/7)+1):'Tag '+(i+1));
+ const cell=i=>{const k=sl.indexOf(i);return `<div class="c ${k>=0?'on':''}" onclick="${fn}(${i})"><div class="l">${lb(i)}</div>${wlBadge(lab[i])}<div class="t">${k<0?'<span class="muted" style="font-weight:400">–</span>':fixed?code(k%nDays):'●'}</div></div>`};
+ const warn=[];sl.forEach(i=>{if(labScore(lab,i)<1)warn.push(`${lb(i)}: ${(WL[lab[i]]||{}).n||''}${AFTER_NIGHT.includes(lab[(i-1+L)%L])&&L>1?' bzw. nach Nacht-/24-h-Dienst':''} – Krafttraining dort eher ungünstig.`)});
+ const adj=L>2?sl.filter(i=>sl.includes((i+1)%L)&&!(sl.length===L)).map(i=>lb(i)+' + '+lb((i+1)%L)):[];
+ return `<div class="cyc ${wk&&L===7?'wd':''}" style="margin-top:8px">${lab.map((l,i)=>cell(i)).join('')}</div>
+ <div class="small muted">${sl.length?`${sl.length} ${sl.length===1?'Tag':'Tage'} gewählt → ${fmtNum(pickFreq(sl.length,L))}× pro Woche · ${fixed?'feste Einheit je Tag':'Einheiten der Reihe nach'}`:'Tippe die Tage an, an denen trainiert wird.'}</div>
+ ${adj.length?`<div class="okbox" style="margin-top:8px">${esc(adj.join(', '))} direkt hintereinander: passt gut bei Ganzkörper oder Ober-/Unterkörper. Zwei schwere Bein-/Po-Tage nacheinander besser vermeiden.</div>`:''}
+ ${warn.length?`<div class="warnbox" style="margin-top:8px">${esc(warn.join(' '))}</div>`:''}`}
+function wizMan(on){wiz.man=on;if(on&&!wiz.pick.length){const lab=wizLab();wiz.pick=suggestSlots(lab,Math.max(1,Math.round(wiz.freq*lab.length/7)))}sheetScroll(planWizard)}
+function wizPick(i){const a=wiz.pick,k=a.indexOf(i);k<0?a.push(i):a.splice(k,1);if(a.length)wiz.freq=Math.min(6,Math.max(1,Math.round(pickFreq(a.length,wizLab().length)*2)/2));const r=rankTpl();if(!TPL[wiz.tpl]||r[0][0]!==wiz.tpl&&!wiz._tUser)wiz.tpl=r[0][0];sheetScroll(planWizard)}
+function partnerSex(v){const p=findPartner(planFor);if(!p)return;p.sex=v;save();wiz._fFor=null;if(!wiz._fUser){wizFocusDefault();wiz.tpl=rankTpl()[0][0]}sheetScroll(planWizard)}
 function wizSet(k,v,multi){
- if(k==='freq')v=+v;if(k==='prev')v=v==='1';
+ if(k==='freq')v=+v;if(k==='prev')v=v==='1';if(k==='focus')wiz._fUser=1;if(k==='tpl')wiz._tUser=1;if(k==='rh'){wiz.pick=[];wiz.lab=null}
  if(multi){const a=wiz[k];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}else wiz[k]=v;
- if(k==='tpl'){wiz.freq=TPL[v].f;if(TPL[v].goal)wiz.goal=TPL[v].goal}
- if(k==='freq'||k==='level'||k==='place'||k==='goal'||k==='rh'){const r=rankTpl();if(k!=='goal'||!TPL[wiz.tpl].goal)wiz.tpl=r[0][0];if(k!=='freq'&&k!=='goal')wiz.freq=wiz.freq}
+ if(k==='tpl'){if(!wiz.man)wiz.freq=TPL[v].f;if(TPL[v].goal)wiz.goal=TPL[v].goal}
+ if(k==='rh'&&wiz.man){const lab=wizLab();wiz.pick=suggestSlots(lab,Math.max(1,Math.round(wiz.freq*lab.length/7)))}
+ if(k==='freq'||k==='level'||k==='place'||k==='goal'||k==='rh'||k==='focus'){const r=rankTpl();if(k!=='goal'||!TPL[wiz.tpl].goal)wiz.tpl=r[0][0];if(k!=='freq'&&k!=='goal')wiz.freq=wiz.freq}
  sheetScroll(planWizard);
 }
-function makePlan(){installPlan(generatePlan(wiz),'Plan erstellt')}
+function makePlan(){if(wiz.man&&!wiz.pick.length){toast('Bitte mindestens einen Trainingstag antippen');return}installPlan(generatePlan(wiz),'Plan erstellt')}
 function emptyPlan(){installPlan({name:'Mein Plan',tpl:null,goal:'fit',level:'fort',freq:3,complaints:[],weak:[],prev:false,created:Date.now(),days:[{name:'Tag A',items:[]}],sched:weeklySched(1,null)},'Leerer Plan angelegt')}
 
 /* ---------- 4-Tage-Schicht-Split (Tag 1 12-h-Tag, Tag 2 Nacht ab 17 Uhr, Tag 3+4 frei) ---------- */
@@ -1705,15 +1771,15 @@ function volumeCard(p){
  <div class="bars">${MAJOR.map(m=>volBar(m,vol[m]||0,freq[m]||0)).join('')}</div>
  <div class="legend2"><span><i class="wlb" style="background:#ef5b5b">&nbsp;</i> &lt; 4</span><span><i class="wlb" style="background:#f5c04a">&nbsp;</i> 4–9 Minimum</span><span><i class="wlb" style="background:#3ecf8e">&nbsp;</i> 10–20 sehr gut</span><span><i class="wlb" style="background:#ff9f4a">&nbsp;</i> &gt; 20 viel</span></div>
  ${deep.length?`<h4 style="margin:14px 0 4px;font-size:13px;color:var(--muted)">TIEFE MUSKELN & PRÄVENTION</h4><div class="bars">${deep.map(m=>volBar(m,vol[m],freq[m],1)).join('')}</div>`:`<div class="small muted" style="margin-top:10px">Tiefe Stabilisatoren (Rotatorenmanschette, tiefe Bauch- und Hüftmuskeln) sind noch nicht im Plan. Tipp: Präventionsblock aktivieren.</div>`}</div>`}`}
-function cycleLabel(sc,i){if(sc.shift4){const d=fromIso(addDays(sc.start,i));return WD[(d.getDay()+6)%7]+' · T'+(i%4+1)}if(sc.len%7===0&&RHY[sc.rh]&&RHY[sc.rh].wk)return WD[i%7]+(sc.len>7?' '+(Math.floor(i/7)+1):'');const d=addDays(sc.start,i);return `Tag ${i+1}`}
+function cycleLabel(sc,i){if(sc.shift4){const d=fromIso(addDays(sc.start,i));return WD[(d.getDay()+6)%7]+' · T'+(i%4+1)}if(sc.len%7===0&&RHY[sc.rh]&&RHY[sc.rh].wk)return WD[i%7]+(sc.len>7?' '+(Math.floor(i/7)+1):'');return sc.len%7===0?dowLbl(sc.start,i)+' '+(Math.floor(i/7)+1):`Tag ${i+1}`}
 function rhythmCard(p){const sc=p.sched;const rh=RHY[sc.rh];const isWeek=sc.len%7===0&&rh&&rh.wk;
  const nxt=[0,1,2,3,4,5,6].map(i=>addDays(todayIso(),i));
  return `<div class="card"><div class="row between"><h3>Mein Rhythmus</h3><button class="btn sm ghost" onclick="rhythmSheet()">Ändern</button></div>
- <div class="small muted">${esc(rh?rh.n:'Eigener Rhythmus')} · Zyklus ${sc.len} Tage${isWeek?'':' · Start '+fmtIso(sc.start)} · Uhrzeit ${esc(sc.time||'18:00')}</div>
+ <div class="small muted">${esc(rh?rh.n:'Eigener Rhythmus')}${rh&&sc.rh!=='eigen'&&sc.lab.slice(0,sc.base||sc.len).join()!==rh.days.join()?' (angepasst)':''} · Zyklus ${sc.len} Tage${isWeek?'':' · Start '+fmtIso(sc.start)} · Uhrzeit ${esc(sc.time||'18:00')}</div>
  <div class="cyc" style="margin-top:8px">${sc.lab.map((l,i)=>{const v=sc.t[i];return `<div class="c" onclick="editCycDay(${i})"><div class="l">${cycleLabel(sc,i)}</div>${wlBadge(l)}<div class="t">${v==='x'?'●':v!=null?dayCode(v):'<span class="muted" style="font-weight:400">–</span>'}</div></div>`}).join('')}</div>
- <div class="small muted">Buchstabe = fester Trainingstag · ● = nächste Einheit in der Reihenfolge · – = Ruhetag. Tippe einen Tag an, um ihn zu ändern. Einzelne Termine verschiebst du im Kalender.</div>
+ <div class="small muted">Buchstabe = fester Trainingstag · ● = nächste Einheit in der Reihenfolge · – = Ruhetag. Tippe einen Tag an, um ihn zu ändern. Einzelne Termine verschiebst du im Kalender.${sc.man?' <b style="color:var(--text)">Trainingstage selbst gewählt.</b>':''}</div>
  ${sc.shift4?`<div class="okbox" style="margin-top:8px">4-Tage-Schicht mit Wochenend-Regel aktiv: Fällt Tag 3 auf Sa/So, gilt Variante B. „Ändern“ oder „neu vorschlagen“ überschreibt diese Regel – das Startdatum änderst du hier:</div><button class="btn sm pri" style="margin-top:8px" onclick="shiftSheet()">Startdatum (Tag 1) ändern</button>`:''}
- <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" onclick="resuggest()">Trainingstage neu vorschlagen</button><button class="btn sm ghost" onclick="go('cal')">Zum Kalender</button></div></div>`}
+ <div class="row wrap" style="margin-top:10px"><button class="btn sm pri" onclick="rhythmSheet(true)">Trainingstage wählen</button><button class="btn sm ghost" onclick="resuggest()">Neu vorschlagen</button><button class="btn sm ghost" onclick="go('cal')">Zum Kalender</button></div></div>`}
 function renderPlan(){
  $('#title').textContent='Plan';
  const v=$('#view');
@@ -1721,7 +1787,7 @@ function renderPlan(){
  if(!S.plan){v.innerHTML=(S.plans.length?plansCard():'')+`<div class="empty"><div class="big">🗓️</div><p>${S.plans.length?'Kein aktiver Plan – wähle oben einen aus oder erstelle einen neuen.':'Noch kein Trainingsplan.'}</p></div><button class="btn pri block" onclick="planFor='';planWizard()">Plan erstellen (Assistent)</button><button class="btn ghost block" style="margin-top:8px" onclick="shiftSheet()">4-Tage-Schicht-Split laden</button><button class="btn ghost block" style="margin-top:8px" onclick="tplGallery()">Vorlagen ansehen</button>`;return}
  const p=S.plan;
  let h=(S.editBack?editBanner():plansCard())+`<div class="card hero"><h3 onclick="renamePlan()">${esc(p.name)} ✎</h3>
- <div style="margin-top:4px">${p.tpl&&TPL[p.tpl]?`<span class="tag">${esc(TPL[p.tpl].n)}</span>`:''}<span class="tag">${esc((GOALS[p.goal]||GOALS.fit).n)}</span>${p.weak.map(w=>`<span class="tag acc">Fokus ${esc(w)}</span>`).join('')}${p.complaints.map(c=>`<span class="tag warn">${esc(COMPLAINTS[c])}</span>`).join('')}</div>
+ <div style="margin-top:4px">${p.tpl&&TPL[p.tpl]?`<span class="tag">${esc(TPL[p.tpl].n)}</span>`:''}<span class="tag">${esc((GOALS[p.goal]||GOALS.fit).n)}</span>${p.focus&&p.focus!=='bal'&&FOCUS[p.focus]?`<span class="tag acc">${esc(FOCUS[p.focus].n)}</span>`:''}${p.weak.map(w=>`<span class="tag acc">Fokus ${esc(w)}</span>`).join('')}${p.complaints.map(c=>`<span class="tag warn">${esc(COMPLAINTS[c])}</span>`).join('')}</div>
  <div class="small muted" style="margin-top:8px">Aufwärmen: 5–10 min locker, dann 1–2 leichte Sätze bei der ersten Übung. Steigerung: Schaffst du in allen Sätzen das obere Ende der Wdh.-Spanne sauber (RPE ≤ 8), nächstes Mal etwas mehr Gewicht.</div>
  <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" onclick="shareSheet(S.plan.id)">Teilen</button><button class="btn sm ghost" onclick="tplGallery()">Vorlagen</button><button class="btn sm ghost" onclick="togglePrev()">${p.prev?'Prävention: an ✓':'Prävention: aus'}</button></div></div>`;
  h+=rhythmCard(p);if(p.rules)h+=rulesCard(p);
@@ -1773,22 +1839,31 @@ function swapItem(di,ii,id){const it=S.plan.days[di].items[ii];const old=it.ex;i
 
 /* Rhythmus bearbeiten */
 let rhEdit=null;
-function rhythmSheet(){const sc=S.plan.sched;rhEdit={rh:sc.rh,start:sc.start,lab:sc.lab.slice(0,sc.base||sc.len),time:sc.time||'18:00',freq:S.plan.freq||3};rhythmDraw()}
+function rhythmSheet(man){const sc=S.plan.sched,bl=sc.base||sc.len,full=sc.man&&sc.len>bl;
+ const lab=full?sc.lab.slice():sc.lab.slice(0,bl),L=lab.length;
+ const pick=sc.man?sc.man.filter(i=>i<L):sc.t.map((v,i)=>v!=null&&i<L?i:-1).filter(i=>i>=0);
+ rhEdit={rh:sc.rh,start:sc.start,lab,time:sc.time||'18:00',freq:S.plan.freq||3,man:man||!!sc.man,pick};rhythmDraw()}
+function rhPick(i){const a=rhEdit.pick,k=a.indexOf(i);k<0?a.push(i):a.splice(k,1);sheetScroll(rhythmDraw)}
+function rhMan(on){rhEdit.man=on;if(on&&!rhEdit.pick.length)rhEdit.pick=suggestSlots(rhEdit.lab,Math.max(1,Math.round(rhEdit.freq*rhEdit.lab.length/7)));sheetScroll(rhythmDraw)}
+const rhLabFix=()=>{const L=rhEdit.lab.length;rhEdit.pick=rhEdit.pick.filter(i=>i<L)};
 function rhythmDraw(){const r=rhEdit,rh=RHY[r.rh];
  openSheet(`<h2>Arbeitsrhythmus</h2><p class="small muted" style="margin:0">Der Plan richtet die Trainingstage an deinem Dienstplan aus. Nach Nacht- und 24-h-Diensten werden Ruhetage bevorzugt.</p>
  <label class="lbl">Rhythmus</label><select onchange="rhEdit.rh=this.value;rhEdit.lab=RHY[this.value].days.slice();sheetScroll(rhythmDraw)">${Object.entries(RHY).map(([k,x])=>`<option value="${k}" ${k===r.rh?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
- ${rh&&rh.wk?'':`<label class="lbl">Erster Tag des Zyklus</label><input type="date" value="${r.start}" onchange="rhEdit.start=this.value">`}
+ ${rh&&rh.wk?'':`<label class="lbl">Erster Tag des Zyklus</label><input type="date" value="${r.start}" onchange="rhEdit.start=this.value;sheetScroll(rhythmDraw)">`}
  <label class="lbl">Tage im Zyklus (${r.lab.length}) – antippen zum Ändern</label>
- <div class="cyc">${r.lab.map((l,i)=>`<div class="c" onclick="rhCycle(${i})"><div class="l">${rh&&rh.wk&&r.lab.length===7?WD[i]:'Tag '+(i+1)}</div>${wlBadge(l)}</div>`).join('')}</div>
- ${r.rh==='eigen'||!(rh&&rh.wk)?`<div class="row" style="margin-top:6px"><button class="btn sm ghost" onclick="rhEdit.lab.push('F');rhEdit.rh='eigen';sheetScroll(rhythmDraw)">+ Tag</button>${r.lab.length>1?`<button class="btn sm ghost" onclick="rhEdit.lab.pop();rhEdit.rh='eigen';sheetScroll(rhythmDraw)">− Tag</button>`:''}</div>`:''}
- <div class="legend2">${Object.entries(WL).map(([k,w])=>`<span>${wlBadge(k)} ${esc(w.n)}</span>`).join('')}</div>
- <label class="lbl">Trainings pro Woche (im Schnitt)</label><div class="chips">${FREQS.map(n=>`<button class="chip ${n===r.freq?'on':''}" onclick="rhEdit.freq=${n};sheetScroll(rhythmDraw)">${fmtNum(n)}×</button>`).join('')}</div>${freqHint(r.freq)}
+ <div class="cyc ${rh&&rh.wk&&r.lab.length===7?'wd':''}">${r.lab.map((l,i)=>`<div class="c" onclick="rhCycle(${i})"><div class="l">${rh&&rh.wk&&r.lab.length%7===0?WD[i%7]+(r.lab.length>7?' '+(Math.floor(i/7)+1):''):(r.lab.length%7===0?dowLbl(r.start,i)+' '+(Math.floor(i/7)+1):'Tag '+(i+1))}</div>${wlBadge(l)}</div>`).join('')}</div>
+ ${r.rh==='eigen'||!(rh&&rh.wk)?`<div class="row" style="margin-top:6px"><button class="btn sm ghost" onclick="rhEdit.lab.push('F');rhEdit.rh='eigen';sheetScroll(rhythmDraw)">+ Tag</button>${r.lab.length>1?`<button class="btn sm ghost" onclick="rhEdit.lab.pop();rhEdit.rh='eigen';rhLabFix();sheetScroll(rhythmDraw)">− Tag</button>`:''}</div>`:''}
+ ${brushRow('rhythmDraw')}<div class="legend2">${Object.entries(WL).map(([k,w])=>`<span>${wlBadge(k)} ${esc(w.n)}</span>`).join('')}</div>
+ <label class="lbl">Trainingstage</label><div class="chips"><button class="chip ${!r.man?'on':''}" onclick="rhMan(false)">Automatisch vorschlagen</button><button class="chip ${r.man?'on':''}" onclick="rhMan(true)">Selbst wählen</button></div>
+ ${r.man?pickGrid(r.lab,r.pick,rh&&rh.wk,'rhPick',S.plan.days.length,!!(TPL[S.plan.tpl]||{}).rot,dayCode,rh&&rh.wk?null:r.start)+`<div class="small muted" style="margin-top:6px">Deine Auswahl bleibt, bis du „neu vorschlagen“ tippst. Einzelne Termine verschiebst du im Kalender.</div>`:`<div class="small muted" style="margin:8px 0 6px">Trainings pro Woche (im Schnitt)</div><div class="chips">${FREQS.map(n=>`<button class="chip ${n===r.freq?'on':''}" onclick="rhEdit.freq=${n};sheetScroll(rhythmDraw)">${fmtNum(n)}×</button>`).join('')}</div>${freqHint(r.freq)}`}
  <label class="lbl">Übliche Trainingszeit</label><input type="time" value="${r.time}" onchange="rhEdit.time=this.value">
- <button class="btn pri block" style="margin-top:16px" onclick="rhSave()">Übernehmen & Trainingstage vorschlagen</button>`)}
-function rhCycle(i){const keys=Object.keys(WL);rhEdit.lab[i]=keys[(keys.indexOf(rhEdit.lab[i])+1)%keys.length];if(RHY[rhEdit.rh].wk&&rhEdit.rh!=='eigen')rhEdit.rh=rhEdit.lab.length===7?rhEdit.rh:'eigen';sheetScroll(rhythmDraw)}
+ <button class="btn pri block" style="margin-top:16px" onclick="rhSave()">${r.man?'Übernehmen':'Übernehmen & Trainingstage vorschlagen'}</button>`)}
+function rhCycle(i){rhEdit.lab[i]=brushed(rhEdit.lab[i]);if(RHY[rhEdit.rh].wk&&rhEdit.rh!=='eigen')rhEdit.rh=rhEdit.lab.length%7===0?rhEdit.rh:'eigen';sheetScroll(rhythmDraw)}
 function rhSave(){const p=S.plan,r=rhEdit,rh=RHY[r.rh];const tpl=TPL[p.tpl]||{};
- const start=rh&&rh.wk&&r.lab.length===7?mondayOf(todayIso()):r.start;
- p.freq=r.freq;p.sched=makeSched(r.rh,r.lab,r.freq,p.days.length,start,!!tpl.rot,tpl.w);p.sched.time=r.time;if(!S.editBack)S.settings.time=r.time;
+ if(r.man&&!r.pick.length){toast('Bitte mindestens einen Trainingstag antippen');return}
+ const start=rh&&rh.wk&&r.lab.length%7===0?mondayOf(todayIso()):r.start;
+ if(r.man){p.freq=pickFreq(r.pick.length,r.lab.length);p.sched=makeSched(r.rh,r.lab,p.freq,p.days.length,start,!!tpl.rot,null,Math.min(r.lab.length,(RHY[r.rh]||{}).wk?7:r.lab.length),r.pick)}
+ else{p.freq=r.freq;p.sched=makeSched(r.rh,r.lab,r.freq,p.days.length,start,!!tpl.rot,tpl.w)}p.sched.time=r.time;if(!S.editBack)S.settings.time=r.time;
  save();closeSheet();render();toast('Rhythmus gespeichert')}
 function resuggest(){const p=S.plan,sc=p.sched,tpl=TPL[p.tpl]||{};const ns=makeSched(sc.rh,sc.lab.slice(0,sc.base||sc.len),p.freq||3,p.days.length,sc.start,!!tpl.rot,null);ns.time=sc.time;p.sched=ns;save();render();toast('Trainingstage neu verteilt')}
 function editCycDay(i){const p=S.plan,sc=p.sched,v=sc.t[i];
@@ -1797,7 +1872,7 @@ function editCycDay(i){const p=S.plan,sc=p.sched,v=sc.t[i];
  <div class="small muted" style="margin-top:8px">${esc((WL[sc.lab[i]]||{}).tip||'')}</div>
  <label class="lbl">Training</label><div class="chips"><button class="chip ${v==null?'on':''}" onclick="setCyc(${i},null)">Ruhetag</button><button class="chip ${v==='x'?'on':''}" onclick="setCyc(${i},'x')">Nächste in der Reihenfolge</button>${p.days.map((d,di)=>`<button class="chip ${v===di?'on':''}" onclick="setCyc(${i},${di})">${esc(dayLbl(di))}</button>`).join('')}</div>
  <button class="btn pri block" style="margin-top:16px" onclick="closeSheet()">Fertig</button>`)}
-function setCyc(i,v){S.plan.sched.t[i]=v;save();render();sheetScroll(()=>editCycDay(i))}
+function setCyc(i,v){const sc=S.plan.sched;sc.t[i]=v;sc.man=sc.t.map((x,j)=>x!=null?j:-1).filter(j=>j>=0);save();render();sheetScroll(()=>editCycDay(i))}
 /* ---------- Kalender ---------- */
 let calMonth=null;
 function renderCal(){
@@ -1963,6 +2038,10 @@ function importData(inp){
 }
 /* ---------- Wissen & Quellen ---------- */
 const REFS={
+ plot23:['Plotkin et al. (2023), Eur J Appl Physiol: Hip Thrust und Kniebeuge bauen den Gesäßmuskel nach 9 Wochen ähnlich auf.','https://pubmed.ncbi.nlm.nih.gov/?term=Plotkin+hip+thrust+back+squat+gluteus+hypertrophy+2023'],
+ contr15:['Contreras et al. (2015), J Appl Biomech: Hip Thrust aktiviert den großen Gesäßmuskel stärker als die Kniebeuge (EMG).','https://pubmed.ncbi.nlm.nih.gov/?term=Contreras+2015+hip+thrust+back+squat+electromyographic'],
+ vis11:['Vispute et al. (2011), J Strength Cond Res: 6 Wochen Bauchübungen allein senkten das Bauchfett nicht.','https://pubmed.ncbi.nlm.nih.gov/?term=Vispute+2011+abdominal+exercise+abdominal+fat'],
+ rob20:['Roberts, Nuckols & Krieger (2020), J Strength Cond Res: Männer und Frauen gewinnen durch Krafttraining relativ ähnlich viel Muskel und Kraft.','https://pubmed.ncbi.nlm.nih.gov/?term=Roberts+2020+sex+differences+resistance+training+hypertrophy+review'],
  nes11:['Nes et al. (2011), Med Sci Sports Exerc: VO₂max ohne Belastungstest schätzen (HUNT-Studie, 4.637 Erwachsene) – Formel aus Alter, Taille, Ruhepuls und Aktivität.','https://pubmed.ncbi.nlm.nih.gov/21502897'],
  nes14:['Nes et al. (2014), Med Sci Sports Exerc: Die geschätzte Fitness sagt das Sterberisiko über Jahrzehnte voraus.','https://pubmed.ncbi.nlm.nih.gov/24576863/'],
  loe13:['Loe et al. (2013), PLoS One: VO₂max-Referenzwerte von 3.816 gesunden Männern und Frauen (HUNT 3) – Grundlage fürs Fitnessalter.','https://pmc.ncbi.nlm.nih.gov/articles/PMC3654926'],
@@ -1997,7 +2076,7 @@ const REFS={
 const ref=k=>`<div class="ref">${esc(REFS[k][0])} <a href="${REFS[k][1]}" target="_blank" rel="noopener">Quelle</a></div>`;
 function wissen(sec){
  openSheet(`<h2>Wissen & Studien</h2><p class="small muted" style="margin:0">Kurz zusammengefasst, worauf die Pläne in Gymhelper beruhen. Kein Ersatz für ärztliche oder physiotherapeutische Beratung.</p>
- <div class="chips" style="margin-top:10px">${[['grund','Grundregeln'],['volumen','Volumen'],['rpe','RPE'],['schicht','Schichtarbeit'],['praev','Verletzungen'],['tief','Tiefe Muskeln'],['fitnessalter','Fitnessalter'],['quellen','Quellen']].map(([k,l])=>`<button class="chip" onclick="document.getElementById('w_${k}').scrollIntoView({behavior:'smooth'})">${l}</button>`).join('')}</div>
+ <div class="chips" style="margin-top:10px">${[['grund','Grundregeln'],['volumen','Volumen'],['rpe','RPE'],['schicht','Schichtarbeit'],['praev','Verletzungen'],['tief','Tiefe Muskeln'],['po','Po & Beine'],['fitnessalter','Fitnessalter'],['quellen','Quellen']].map(([k,l])=>`<button class="chip" onclick="document.getElementById('w_${k}').scrollIntoView({behavior:'smooth'})">${l}</button>`).join('')}</div>
  <div class="sec" id="w_grund"><h4>Die Grundregeln</h4><ul class="cues">
   <li><b>Mindestens 2 Krafttage pro Woche</b> für alle großen Muskelgruppen – das empfiehlt auch die WHO.</li>
   <li><b>Jeden Muskel ≥ 2× pro Woche</b> trainieren ist bei gleichem Volumen meist etwas besser als 1×. Deshalb empfiehlt Gymhelper eher Ganzkörper, OK/UK oder PPL statt 5er-Split.</li>
@@ -2025,6 +2104,15 @@ function wissen(sec){
   <li><b>Belastung langsam steigern:</b> Neue Übungen und Volumen in kleinen Schritten – besonders exzentrisch betonte Übungen wie Nordic Curls.</li>
   <li><b>Gezielte Programme:</b> Nordic Curls (Beinbeuger), Copenhagen Plank (Leiste), Gleichgewichtstraining (Sprunggelenk) sind in Studien besonders gut belegt.</li></ul></div>
  <div class="sec" id="w_tief"><h4>Tiefe und oft vernachlässigte Muskeln</h4>${DEEP.map(m=>`<div class="list-item" onclick="showMuscle('${m}')"><div class="grow"><div class="ttl">${esc(MUSCLES[m])}</div><div class="small muted">${esc((MINFO[m]||{}).h||'')}</div></div></div>`).join('')}</div>
+ <div class="sec" id="w_po"><h4>Bauch · Beine · Po – was wirkt?</h4><ul class="cues">
+  <li><b>Hip Thrust und Kniebeuge</b> bauen den Po in Studien ähnlich gut auf. Der Hip Thrust belastet den Po oben (gestreckte Hüfte), Kniebeuge, Split Squat und Rumänisches Kreuzheben unter Dehnung. Darum kombinieren die Vorlagen beides.</li>
+  <li><b>Seitlicher Po (Gluteus medius):</b> Abduktion an der Maschine, mit Band oder in Seitlage trainiert ihn gezielt und stabilisiert Becken und Knie.</li>
+  <li><b>Einbeinige Übungen</b> (Bulgarian Split Squat, Step-ups, einbeiniges Kreuzheben) geben viel Reiz mit wenig Gewicht – ideal zu Hause.</li>
+  <li><b>Volumen:</b> Für sichtbaren Aufbau ca. 10–20 harte Sätze pro Woche für den Po, verteilt auf 2–3 Einheiten.</li>
+  <li><b>„Straffen“</b> = Muskeln aufbauen und Körperfett senken. Leichte Gewichte mit endlosen Wiederholungen bringen keinen besonderen Straff-Effekt. Wichtig ist, nah ans Muskelversagen zu trainieren und das Gewicht zu steigern.</li>
+  <li><b>Bauchfett gezielt wegtrainieren geht nicht:</b> Bauchübungen kräftigen die Muskeln, das Fett darüber sinkt nur über Ernährung und Gesamtbewegung.</li>
+  <li><b>Für alle:</b> Diese Schwerpunkte sind nicht an ein Geschlecht gebunden. Männer und Frauen reagieren auf Krafttraining relativ gesehen sehr ähnlich.</li></ul>
+  ${['plot23','contr15','vis11','rob20'].map(ref).join('')}</div>
  <div class="sec" id="w_fitnessalter"><h4>Fitnessalter, Kraft-Check & Erfolge</h4><ul class="cues">
   <li><b>Fitnessalter:</b> Die maximale Sauerstoffaufnahme (VO₂max) ist einer der stärksten Hinweise auf die Gesundheit von Herz und Kreislauf. Gymhelper schätzt sie mit der Formel der NTNU (HUNT-Studie, Norwegen) aus Alter, Taillenumfang, Ruhepuls und Aktivität. Das Fitnessalter ist das Alter, in dem gesunde Menschen deines Geschlechts im Schnitt dieselbe VO₂max haben.</li>
   <li><b>Grenzen:</b> Es ist eine Schätzung (im Mittel ca. ±5–6 ml/kg/min) und keine Diagnose. Die Daten stammen aus Norwegen. Bei Herzrhythmusstörungen, Betablockern oder Rheuma ist die Formel ungenauer. Eine Uhr-VO₂max oder ein Cooper-Test ersetzt die Schätzung.</li>
@@ -2464,7 +2552,7 @@ function acceptPlan(active,copy){const o=inc;if(!o)return;const p=JSON.parse(JSO
  else{S.plans.unshift(p);save();closeSheet();if(tab!=='plan')go('plan');else render();toast('Plan gespeichert – unter Plan → „Meine Pläne“')}}
 function applyUpdate(id){const o=inc,p=findPlan(id);if(!o||!p)return;const np=o.plan;const oldN=p.days.length;
  Object.assign(p,{name:np.name,days:JSON.parse(JSON.stringify(np.days)),rules:np.rules||null,goal:np.goal||p.goal,level:np.level||p.level,ver:o.ver||p.ver,from:o.from||p.from});
- if(p.days.length!==oldN&&p.sched){const sc=p.sched,tpl=TPL[p.tpl]||{};const ns=makeSched(sc.rh,sc.lab.slice(0,sc.base||sc.len),p.freq||3,p.days.length,sc.start,!!tpl.rot,null);ns.time=sc.time;p.sched=ns}
+ if(p.days.length!==oldN&&p.sched){const sc=p.sched,tpl=TPL[p.tpl]||{};const ns=sc.man?makeSched(sc.rh,sc.lab,p.freq||3,p.days.length,sc.start,!!tpl.rot,null,sc.base,sc.man):makeSched(sc.rh,sc.lab.slice(0,sc.base||sc.len),p.freq||3,p.days.length,sc.start,!!tpl.rot,null);ns.time=sc.time;p.sched=ns}
  const n=p.days.length,fix=c=>{for(const d in c){const v=c[d]&&typeof c[d]==='object'?c[d].t:c[d];if(typeof v==='number'&&v>=n){if(typeof c[d]==='object')delete c[d].t;else delete c[d]}}};
  if(S.plan&&S.plan.id===id&&!S.editBack)fix(S.cal);else if(p.calT)fix(p.calT);
  p.shareH=strHash(JSON.stringify(planCore(p)));
