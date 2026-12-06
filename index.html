@@ -191,7 +191,7 @@ nav#tabs button{font-size:11px}
 
 <script>
 'use strict';
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 /* ---------- Basis ---------- */
 const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1371,14 +1371,18 @@ function suggestSlots(lab,n){const L=lab.length,pick=[];n=Math.min(n,L);
    if(v>bv+1e-9){bv=v;best=i}}
   pick.push(best)}
  return pick.sort((a,b)=>a-b)}
-function makeSched(rh,lab,freq,nDays,start,rot,wmask){
+const FREQS=[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6];
+const freqHint=f=>f%1?`<div class="small muted" style="margin-top:4px">${fmtNum(f)}× heißt: im Wechsel ${Math.floor(f)} und ${Math.ceil(f)} Trainings pro Woche (Zyklus über 2 Wochen bzw. mehrere Dienstzyklen).</div>`:'';
+function makeSched(rh,lab,freq,nDays,start,rot,wmask,base){
+ /* Halbe Einheiten (z. B. 3,5/Woche): Zyklus so oft wiederholen, bis die Zahl der Trainings ganzzahlig aufgeht */
+ base=base||lab.length;{let m=1;while(m<4&&Math.abs(freq*lab.length*m/7-Math.round(freq*lab.length*m/7))>.15)m++;if(m>1)lab=Array.from({length:lab.length*m},(_,i)=>lab[i%lab.length])}
  const L=lab.length,t=Array(L).fill(null);
  let slots;
- if(L===7&&wmask&&RHY[rh]&&RHY[rh].wk&&wmask.reduce((a,b)=>a+b,0)===Math.round(freq)&&wmask.every((m,i)=>!m||labScore(lab,i)>=1.5))slots=wmask.map((m,i)=>m?i:-1).filter(i=>i>=0);
+ if(L===7&&wmask&&RHY[rh]&&RHY[rh].wk&&wmask.reduce((a,b)=>a+b,0)===freq&&wmask.every((m,i)=>!m||labScore(lab,i)>=1.5))slots=wmask.map((m,i)=>m?i:-1).filter(i=>i>=0);
  else slots=suggestSlots(lab,Math.max(1,Math.round(freq*L/7)));
  const fixed=!rot&&L===7&&slots.length%nDays===0;
  slots.forEach((s,k)=>t[s]=fixed?k%nDays:'x');
- return {rh,len:L,start,lab:lab.slice(),t,time:S.settings.time||'18:00'}}
+ return {rh,len:L,base,start,lab:lab.slice(),t,time:S.settings.time||'18:00'}}
 function weeklySched(n,lab){const masks={1:[1,0,0,0,0,0,0],2:[1,0,0,1,0,0,0],3:[1,0,1,0,1,0,0],4:[1,1,0,1,1,0,0],5:[1,1,1,0,1,1,0],6:[1,1,1,1,1,1,0]};
  const m=masks[Math.min(6,Math.max(1,n))];let k=0;return {rh:'frei',len:7,start:mondayOf(todayIso()),lab:lab||Array(7).fill('F'),t:m.map(x=>x?(k++)%n:null),time:'18:00'}}
 /* Was ist an einem Datum geplant? */
@@ -1453,7 +1457,7 @@ function planWizard(){
  ${!rh.wk?`<label class="lbl">Erster Tag dieses Rhythmus (z. B. dein nächster erster Frühdienst / 24-h-Dienst)</label><input type="date" value="${wiz.start}" onchange="wiz.start=this.value">`:''}
  ${wiz.rh==='eigen'?`<div class="small muted" style="margin-top:6px">Den eigenen Rhythmus stellst du nach dem Erstellen unter Plan → „Mein Rhythmus“ Tag für Tag ein (beliebige Länge bis 42 Tage).</div>`:''}
  <div style="margin-top:8px">${(wiz.rh==='eigen'&&wiz.lab?wiz.lab:rh.days).map(c=>wlBadge(c)).join(' ')}</div>
- <label class="lbl">4 · Trainings pro Woche (im Schnitt)</label><div class="chips">${[2,3,4,5,6].map(d=>chip('freq',d,d+'×')).join('')}</div>
+ <label class="lbl">4 · Trainings pro Woche (im Schnitt)</label><div class="chips">${FREQS.filter(d=>d>=1.5).map(d=>chip('freq',d,fmtNum(d)+'×')).join('')}</div>${freqHint(wiz.freq)}
  <label class="lbl">5 · Vorlage <span class="muted">(passend sortiert)</span></label>
  ${ranked.map(([k,t])=>`<div class="tpl ${k===wiz.tpl?'on':''}" onclick="wizSet('tpl','${k}')"><div class="h"><b>${esc(t.n)}</b>${k===best?'<span class="tag acc">Empfohlen</span>':''}</div><div class="small muted" style="margin-top:3px">${esc(t.for)} · ${esc(t.time)}</div></div>`).join('')}
  <label class="lbl">6 · Schwachstellen / Schwerpunkt (optional)</label><div class="chips">${Object.keys(WEAK).map(w=>chip('weak',w,w,true)).join('')}</div>
@@ -1510,8 +1514,8 @@ function volumeCard(p){
  <div class="bars">${MAJOR.map(m=>volBar(m,vol[m]||0,freq[m]||0)).join('')}</div>
  <div class="legend2"><span><i class="wlb" style="background:#ef5b5b">&nbsp;</i> &lt; 4</span><span><i class="wlb" style="background:#f5c04a">&nbsp;</i> 4–9 Minimum</span><span><i class="wlb" style="background:#3ecf8e">&nbsp;</i> 10–20 sehr gut</span><span><i class="wlb" style="background:#ff9f4a">&nbsp;</i> &gt; 20 viel</span></div>
  ${deep.length?`<h4 style="margin:14px 0 4px;font-size:13px;color:var(--muted)">TIEFE MUSKELN & PRÄVENTION</h4><div class="bars">${deep.map(m=>volBar(m,vol[m],freq[m],1)).join('')}</div>`:`<div class="small muted" style="margin-top:10px">Tiefe Stabilisatoren (Rotatorenmanschette, tiefe Bauch- und Hüftmuskeln) sind noch nicht im Plan. Tipp: Präventionsblock aktivieren.</div>`}</div>`}
-function cycleLabel(sc,i){if(sc.len===7&&RHY[sc.rh]&&RHY[sc.rh].wk)return WD[i];const d=addDays(sc.start,i);return `Tag ${i+1}`}
-function rhythmCard(p){const sc=p.sched;const rh=RHY[sc.rh];const isWeek=sc.len===7&&rh&&rh.wk;
+function cycleLabel(sc,i){if(sc.len%7===0&&RHY[sc.rh]&&RHY[sc.rh].wk)return WD[i%7]+(sc.len>7?' '+(Math.floor(i/7)+1):'');const d=addDays(sc.start,i);return `Tag ${i+1}`}
+function rhythmCard(p){const sc=p.sched;const rh=RHY[sc.rh];const isWeek=sc.len%7===0&&rh&&rh.wk;
  const nxt=[0,1,2,3,4,5,6].map(i=>addDays(todayIso(),i));
  return `<div class="card"><div class="row between"><h3>Mein Rhythmus</h3><button class="btn sm ghost" onclick="rhythmSheet()">Ändern</button></div>
  <div class="small muted">${esc(rh?rh.n:'Eigener Rhythmus')} · Zyklus ${sc.len} Tage${isWeek?'':' · Start '+fmtIso(sc.start)} · Uhrzeit ${esc(sc.time||'18:00')}</div>
@@ -1573,7 +1577,7 @@ function swapItem(di,ii,id){const it=S.plan.days[di].items[ii];it.ex=id;Object.a
 
 /* Rhythmus bearbeiten */
 let rhEdit=null;
-function rhythmSheet(){const sc=S.plan.sched;rhEdit={rh:sc.rh,start:sc.start,lab:sc.lab.slice(),time:sc.time||'18:00',freq:S.plan.freq||3};rhythmDraw()}
+function rhythmSheet(){const sc=S.plan.sched;rhEdit={rh:sc.rh,start:sc.start,lab:sc.lab.slice(0,sc.base||sc.len),time:sc.time||'18:00',freq:S.plan.freq||3};rhythmDraw()}
 function rhythmDraw(){const r=rhEdit,rh=RHY[r.rh];
  openSheet(`<h2>Arbeitsrhythmus</h2><p class="small muted" style="margin:0">Der Plan richtet die Trainingstage an deinem Dienstplan aus. Nach Nacht- und 24-h-Diensten werden Ruhetage bevorzugt.</p>
  <label class="lbl">Rhythmus</label><select onchange="rhEdit.rh=this.value;rhEdit.lab=RHY[this.value].days.slice();sheetScroll(rhythmDraw)">${Object.entries(RHY).map(([k,x])=>`<option value="${k}" ${k===r.rh?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
@@ -1582,7 +1586,7 @@ function rhythmDraw(){const r=rhEdit,rh=RHY[r.rh];
  <div class="cyc">${r.lab.map((l,i)=>`<div class="c" onclick="rhCycle(${i})"><div class="l">${rh&&rh.wk&&r.lab.length===7?WD[i]:'Tag '+(i+1)}</div>${wlBadge(l)}</div>`).join('')}</div>
  ${r.rh==='eigen'||!(rh&&rh.wk)?`<div class="row" style="margin-top:6px"><button class="btn sm ghost" onclick="rhEdit.lab.push('F');rhEdit.rh='eigen';sheetScroll(rhythmDraw)">+ Tag</button>${r.lab.length>1?`<button class="btn sm ghost" onclick="rhEdit.lab.pop();rhEdit.rh='eigen';sheetScroll(rhythmDraw)">− Tag</button>`:''}</div>`:''}
  <div class="legend2">${Object.entries(WL).map(([k,w])=>`<span>${wlBadge(k)} ${esc(w.n)}</span>`).join('')}</div>
- <label class="lbl">Trainings pro Woche (im Schnitt)</label><div class="chips">${[1,2,3,4,5,6].map(n=>`<button class="chip ${n===r.freq?'on':''}" onclick="rhEdit.freq=${n};sheetScroll(rhythmDraw)">${n}×</button>`).join('')}</div>
+ <label class="lbl">Trainings pro Woche (im Schnitt)</label><div class="chips">${FREQS.map(n=>`<button class="chip ${n===r.freq?'on':''}" onclick="rhEdit.freq=${n};sheetScroll(rhythmDraw)">${fmtNum(n)}×</button>`).join('')}</div>${freqHint(r.freq)}
  <label class="lbl">Übliche Trainingszeit</label><input type="time" value="${r.time}" onchange="rhEdit.time=this.value">
  <button class="btn pri block" style="margin-top:16px" onclick="rhSave()">Übernehmen & Trainingstage vorschlagen</button>`)}
 function rhCycle(i){const keys=Object.keys(WL);rhEdit.lab[i]=keys[(keys.indexOf(rhEdit.lab[i])+1)%keys.length];if(RHY[rhEdit.rh].wk&&rhEdit.rh!=='eigen')rhEdit.rh=rhEdit.lab.length===7?rhEdit.rh:'eigen';sheetScroll(rhythmDraw)}
@@ -1590,7 +1594,7 @@ function rhSave(){const p=S.plan,r=rhEdit,rh=RHY[r.rh];const tpl=TPL[p.tpl]||{};
  const start=rh&&rh.wk&&r.lab.length===7?mondayOf(todayIso()):r.start;
  p.freq=r.freq;p.sched=makeSched(r.rh,r.lab,r.freq,p.days.length,start,!!tpl.rot,tpl.w);p.sched.time=r.time;S.settings.time=r.time;
  save();closeSheet();render();toast('Rhythmus gespeichert')}
-function resuggest(){const p=S.plan,sc=p.sched,tpl=TPL[p.tpl]||{};const ns=makeSched(sc.rh,sc.lab,p.freq||3,p.days.length,sc.start,!!tpl.rot,null);ns.time=sc.time;p.sched=ns;save();render();toast('Trainingstage neu verteilt')}
+function resuggest(){const p=S.plan,sc=p.sched,tpl=TPL[p.tpl]||{};const ns=makeSched(sc.rh,sc.lab.slice(0,sc.base||sc.len),p.freq||3,p.days.length,sc.start,!!tpl.rot,null);ns.time=sc.time;p.sched=ns;save();render();toast('Trainingstage neu verteilt')}
 function editCycDay(i){const p=S.plan,sc=p.sched,v=sc.t[i];
  openSheet(`<h2>${esc(cycleLabel(sc,i))} im Zyklus</h2><p class="small muted" style="margin:0">Gilt für jeden Durchlauf des Rhythmus. Einzelne Tage änderst du im Kalender.</p>
  <label class="lbl">Arbeit</label><div class="chips">${Object.entries(WL).map(([k,w])=>`<button class="chip ${sc.lab[i]===k?'on':''}" onclick="S.plan.sched.lab[${i}]='${k}';save();sheetScroll(()=>editCycDay(${i}));render()">${esc(w.n)}</button>`).join('')}</div>
