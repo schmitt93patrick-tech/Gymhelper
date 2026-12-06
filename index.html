@@ -191,7 +191,7 @@ nav#tabs button{font-size:11px}
 
 <script>
 'use strict';
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 /* ---------- Basis ---------- */
 const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -306,6 +306,10 @@ const EX=[
  cu:['Oberschenkel fest unter dem Polster, Oberkörper leicht zurückgelehnt.','Bewegung mit den Schulterblättern starten (nach unten ziehen).','Stange zur oberen Brust ziehen, Ellbogen zeigen nach unten.','Oben voll strecken und Dehnung im Lat spüren.'],
  er:['Mit dem Oberkörper weit zurückschwingen','Zieht hinter den Nacken','Arme statt Rücken ziehen lassen'],
  sf:['Niemals hinter den Nacken ziehen – das bringt die Schulter in eine verletzungsanfällige Position.']},
+{id:'kabel_pullover',n:'Kabel-Pullover (gestreckte Arme)',g:'Rücken',p:['ruecken'],s:['trizeps','bauch'],eq:'Kabelzug',t:'i',lv:2,av:[],
+ cu:['Vor dem Kabelturm stehen, Seil oder Stange oben greifen, Oberkörper leicht vorgeneigt.','Arme fast gestreckt, Ellbogen minimal gebeugt und fixiert.','Aus der Schulter in einem Bogen bis zu den Oberschenkeln ziehen.','Oben die Dehnung im Lat spüren, langsam zurückführen.'],
+ er:['Ellbogen beugen sich – wird zum Trizepsdrücken','Schwung aus dem Oberkörper','Schultern ziehen zu den Ohren'],
+ sf:['Nur so weit nach oben gehen, wie es in der Schulter angenehm bleibt.']},
 {id:'lh_rudern',n:'Langhantelrudern',g:'Rücken',p:['ruecken','trapez_unten'],s:['bizeps','unterer_ruecken','schulter_hinten'],eq:'Langhantel',t:'c',lv:3,pat:'bentrow',av:['ruecken'],
  cu:['Hüfte zurückschieben, Oberkörper ca. 45° vorgebeugt, Rücken gerade, Knie leicht gebeugt.','Stange hängt unter den Schultern, Rumpf fest anspannen.','Stange zum Bauchnabel ziehen, Ellbogen nah am Körper, Schulterblätter zusammen.','Kontrolliert ablassen, ohne den Oberkörper aufzurichten.'],
  er:['Oberkörper richtet sich mit Schwung auf','Runder Rücken','Zieht zur Brust statt zum Bauch'],
@@ -1066,7 +1070,7 @@ function toggleSet(ei,si){
  if(!s.done){const ph=placeholder(e,si,lastSets(e.ex));if(s.w==='')s.w=ph.w||'';if(s.r==='')s.r=ph.r||'';
   if(s.r===''&&!isCardio(e.ex)){toast(isTime(e.ex)?'Bitte Sekunden eintragen':'Bitte Wiederholungen eintragen');return}
   if(s.w===''&&isCardio(e.ex)){toast('Bitte Minuten eintragen');return}
-  s.done=true;if(!isCardio(e.ex)&&!S.active.bf)startRest(e.rest||S.settings.rest);
+  s.done=true;if(!isCardio(e.ex)&&!S.active.bf&&e.rest!==0)startRest(e.rest||S.settings.rest);
  }else s.done=false;
  save();renderTrain();
 }
@@ -1395,7 +1399,7 @@ function planInfo(d){
  if(c.t!=null){t=c.t<0?null:c.t;src='cal'}
  if(t!=null&&p&&!p.days[t])t=null;
  const prevLab=(()=>{const pc=S.cal[addDays(d,-1)];if(pc&&pc.w)return pc.w;if(p&&p.sched){const sc=p.sched;return sc.lab[mod(dayDiff(sc.start,d)-1,sc.len)]}return null})();
- return {t,lab:lab||null,src,ci,afterNight:AFTER_NIGHT.includes(prevLab),time:c.time||(p&&p.sched&&p.sched.time)||S.settings.time}}
+ return {t,lab:lab||null,src,ci,afterNight:AFTER_NIGHT.includes(prevLab),time:c.time||(p&&p.sched&&p.sched.tm&&ci!=null&&p.sched.tm[ci])||(p&&p.sched&&p.sched.time)||S.settings.time}}
 const workoutsOn=d=>S.workouts.filter(w=>(w.date||iso(w.start))===d);
 function labHint(info){if(!info.lab)return '';let h=(WL[info.lab]||{}).tip||'';if(info.afterNight&&!['NA','N12','D24'].includes(info.lab))h='Nach Nacht-/24-h-Dienst: erst ausschlafen. Wenn du dich fit fühlst, eher eine kürzere, lockere Einheit. '+h;return h}
 const wlBadge=(k,extra='')=>k&&WL[k]?`<span class="wlb" style="background:${WL[k].c}" ${extra}>${esc(WL[k].s)}</span>`:'';
@@ -1476,8 +1480,90 @@ function wizSet(k,v,multi){
 }
 function makePlan(){const go2=()=>{S.plan=generatePlan(wiz);save();closeSheet();tab='plan';render();toast('Plan erstellt')};if(S.plan)askConfirm('Bestehenden Plan ersetzen? Deine Trainingshistorie bleibt erhalten.','Ersetzen',go2);else go2()}
 function emptyPlan(){const go2=()=>{S.plan={name:'Mein Plan',tpl:null,goal:'fit',level:'fort',freq:3,complaints:[],weak:[],prev:false,created:Date.now(),days:[{name:'Tag A',items:[]}],sched:weeklySched(1,null)};save();closeSheet();tab='plan';render()};if(S.plan)askConfirm('Bestehenden Plan ersetzen?','Ersetzen',go2);else go2()}
+
+/* ---------- 4-Tage-Schicht-Split (Tag 1 12-h-Tag, Tag 2 Nacht ab 17 Uhr, Tag 3+4 frei) ---------- */
+const SH_I=(ex,sets,reps,rest,rpe,note,alt,altTxt,why)=>({ex,sets,reps,rest,rpe:rpe||'',note:note||'',alt:alt||[],altTxt:altTxt||[],why:why||''});
+function shiftDays(){return [
+ {name:'A · Brust/Rücken',items:[
+  SH_I('bankdruecken',4,'6–8',180,'8–9','Satz 4 = Back-off: −20 %, so viele Wdh. wie möglich',['kh_bank','brustpresse'],['Smith-Machine-Bankdrücken'],'Klassiker von Arnold und Franco Columbu. Der Back-off-Satz zielt auf deinen Wiederholungseinbruch zwischen 80 und 90 kg.'),
+  SH_I('klimmzuege',3,'6–10',150,'8–9','Ggf. mit Zusatzgewicht',['latzug'],['Latzug neutral/eng','Klimmzug-Maschine mit Unterstützung'],'Arnold-Grundübung für Rückenbreite. Im Wechsel mit Bankdrücken (Antagonist) spart Zeit.'),
+  SH_I('kh_schraeg',3,'8–12',120,'9','30° Bank',[],['Schrägbankdrücken Langhantel','Schräge Brustpresse','Smith-Machine schräg'],'30° trifft die obere Brust, ohne die Schulter zu überladen. Kurzhanteln erlauben tiefere Dehnung.'),
+  SH_I('brust_rudern',3,'8–12',120,'9','Oder T-Bar/Maschine mit Brustauflage',['lh_rudern','kh_rudern','kabelrudern'],[],'Rudern war Dorian Yates\' Schwerpunkt. Die Brustauflage schont den unteren Rücken für Tag 4.'),
+  SH_I('flys',3,'12–15',90,'9–10','',[],['Butterfly / Pec-Deck','Kurzhantel-Flys','Cable Crossover tief → hoch'],'Konstante Spannung bis in die Dehnung. Neuere Studien sprechen für Training in gedehnter Position.'),
+  SH_I('kabel_pullover',3,'12–15',90,'9–10','',[],['Kurzhantel-Pullover','Latzug einarmig','Pullover-Maschine'],'Pullover waren fester Bestandteil bei Arnold. Isoliert den Latissimus ohne Bizeps-Limit.'),
+  SH_I('liegestuetze',1,'max.',0,'10','Ausdauer-Finisher bis zum Versagen',['dips','brustpresse'],['Brustpresse mit Drop-Set'],'Ein Satz bis zum Versagen im hohen Wiederholungsbereich trainiert gezielt die lokale Muskelausdauer.')]},
+ {name:'A · Arme/Schulter',items:[
+  SH_I('schulterdruecken',3,'8–12',120,'8–9','',[],['Arnold Press','Schulterpresse Maschine','Smith-Machine sitzend'],'Arnold Press ist die Legenden-Variante. Sitzend mit Lehne ist stabil, gut nach der Nachtschicht.'),
+  SH_I('seitheben_kabel',4,'12–20',75,'9–10','Einarmig',['seitheben'],['Seitheben-Maschine','Lean-away-Seitheben'],'Seitliche Schulter bringt die Breite. Das Kabel hält auch unten Spannung.'),
+  SH_I('reverse_flys',3,'15–20',60,'9–10','',['face_pulls'],['Vorgebeugtes Kurzhantel-Seitheben','Kabel-Reverse-Fly'],'Hintere Schulter als Ausgleich zum vielen Drücken, gut für die Schultergesundheit.'),
+  SH_I('sz_curls',3,'8–12',90,'9','',['kh_curls'],['Langhantel-Curls','Kabel-Curls Stange'],'Klassischer Massebaustein für den Bizeps (Arnold, Sergio Oliva).'),
+  SH_I('schraegbank_curls',3,'10–15',90,'9–10','',[],['Bayesian Curl am Kabel','Scottcurls (Preacher)','Spider Curls'],'Arnold-Favorit. Der Bizeps arbeitet in Dehnung, was laut aktueller Forschung das Wachstum fördert.'),
+  SH_I('overhead_ext',3,'10–15',90,'9–10','Am Kabel',['skullcrusher'],['French Press SZ','Kurzhantel über Kopf'],'Maeo et al. (2023): Überkopf-Strecken brachte deutlich mehr Trizepswachstum als Pushdowns allein.'),
+  SH_I('pushdown',3,'12–15',75,'9–10','Seil oder Stange',['dips'],['Enges Bankdrücken','Kabel-Kickbacks'],'Ergänzt die Überkopfübung für den seitlichen und mittleren Kopf.'),
+  SH_I('hammer_curls',2,'12–15',60,'9–10','',[],['Seil-Hammercurls am Kabel','Reverse Curls SZ'],'Brachialis und Unterarm machen den Arm dicker.')]},
+ {name:'A · Beine/Bauch',items:[
+  SH_I('kniebeuge',3,'6–10',180,'8–9','',[],['Hackenschmidt-Kniebeuge','Smith-Machine-Kniebeuge','Pendel-Kniebeuge'],'Basis bei Tom Platz und Arnold. Tiefe vor Gewicht.'),
+  SH_I('rdl',3,'8–10',150,'8–9','',['hyperext'],['Kurzhantel-RDL','Good Mornings'],'Hüftdominant, Beinbeuger und Gesäß unter Dehnung.'),
+  SH_I('beinpresse',3,'10–15',120,'9–10','Letzter Satz 20+ Wdh.',['split_squat','ausfallschritt'],['Hackenschmidt-Maschine'],'Volumen ohne Rückenbelastung. Der 20er-Satz trainiert die Ausdauer gleich mit.'),
+  SH_I('beinbeuger',3,'10–15',90,'9–10','Sitzend, nicht liegend',['nordic'],['Beinbeuger liegend','Kabel-Beinbeuger stehend'],'Maeo et al. (2021): sitzend (Hüfte gebeugt) brachte mehr Wachstum als liegend.'),
+  SH_I('beinstrecker',3,'12–15',90,'9–10','',[],['Sissy Squats','Reverse Nordics','Beinstrecker einbeinig'],'Trifft den geraden Oberschenkelmuskel, den Kniebeugen wenig fordern.'),
+  SH_I('waden',4,'10–15',75,'9–10','Unten 1–2 s in der Dehnung halten',['waden_sitzend'],['Wadenheben an der Beinpresse','Smith-Machine-Wadenheben'],'Arnold machte Waden zur Priorität. Stehend trifft den Zwillingswadenmuskel besser.'),
+  SH_I('kabel_crunch',3,'10–15',60,'9','Kniend',['ab_wheel'],['Crunch-Maschine','Negativ-Crunch mit Gewicht'],'Den Bauch wie jeden Muskel mit steigender Last trainieren.'),
+  SH_I('beinheben',3,'10–15',60,'9','Becken aktiv einrollen',[],['Beinheben am Dip-Stuhl','Reverse Crunch'],'Unterer Bauch – ohne Einrollen arbeiten nur die Hüftbeuger.')]},
+ {name:'B · Brust/Rücken/Schulter (Wochenende)',items:[
+  SH_I('bankdruecken',4,'6–8',180,'8–9','Satz 4 = Back-off: −20 %, so viele Wdh. wie möglich',['kh_bank','brustpresse'],['Smith-Machine-Bankdrücken'],'Wie Variante A.'),
+  SH_I('klimmzuege',3,'6–10',150,'8–9','Ggf. mit Zusatzgewicht',['latzug'],['Latzug neutral/eng'],'Im Wechsel mit Bankdrücken (Antagonist).'),
+  SH_I('kh_schraeg',2,'8–12',120,'9','30° Bank',[],['Schrägbankdrücken Langhantel','Schräge Brustpresse'],'Ein Satz weniger als in A, damit Zeit für die Schulter bleibt.'),
+  SH_I('brust_rudern',3,'8–12',120,'9','Oder T-Bar/Maschine mit Brustauflage',['lh_rudern','kh_rudern','kabelrudern'],[],'Schont den unteren Rücken für Tag 4.'),
+  SH_I('schulterdruecken',2,'8–12',120,'8–9','',[],['Arnold Press','Schulterpresse Maschine'],'Nur 2 Sätze: Die vordere Schulter ist vom Drücken schon vorbelastet.'),
+  SH_I('seitheben_kabel',3,'12–20',0,'9–10','Supersatz: direkt weiter zu Kabel-Flys',['seitheben'],['Seitheben-Maschine','Lean-away-Seitheben'],'Supersatz spart Zeit, beide Übungen stören sich kaum.'),
+  SH_I('flys',2,'12–15',90,'9–10','2. Übung im Supersatz, danach Pause',[],['Butterfly / Pec-Deck','Kurzhantel-Flys'],'Brust in Dehnung zum Abschluss.'),
+  SH_I('reverse_flys',3,'15–20',60,'9–10','',['face_pulls'],['Vorgebeugtes Kurzhantel-Seitheben'],'Hintere Schulter, deckt auch den oberen Rücken mit ab.')]},
+ {name:'B · Beine/Bauch/Arme (Wochenende)',items:[
+  SH_I('kniebeuge',3,'6–10',180,'8–9','',[],['Hackenschmidt-Kniebeuge','Smith-Machine-Kniebeuge'],'Wie Variante A.'),
+  SH_I('rdl',3,'8–10',150,'8–9','',['hyperext'],['Kurzhantel-RDL','Good Mornings'],'Wie Variante A.'),
+  SH_I('beinpresse',2,'10–15',120,'9–10','Letzter Satz 20+ Wdh.',['split_squat','ausfallschritt'],[],'Ein Satz weniger als in A, damit Zeit für die Arme bleibt.'),
+  SH_I('beinbeuger',3,'10–15',90,'9–10','Sitzend, nicht liegend',['nordic'],['Beinbeuger liegend'],'Sitzend ist laut Maeo et al. (2021) die bessere Variante.'),
+  SH_I('beinstrecker',2,'12–15',90,'9–10','',[],['Sissy Squats'],'Ein Satz weniger als in A.'),
+  SH_I('waden',3,'10–15',75,'9–10','Unten 1–2 s in der Dehnung halten',['waden_sitzend'],[],'Wie Variante A.'),
+  SH_I('sz_curls',3,'8–12',0,'9','Supersatz: direkt weiter zu Trizepsstrecken',['kh_curls'],['Kabel-Curls Stange'],'Arnold trainierte Bizeps und Trizeps gern im Supersatz.'),
+  SH_I('overhead_ext',3,'10–15',90,'9–10','2. Übung im Supersatz, danach Pause',['skullcrusher'],['French Press SZ'],'Überkopf-Variante bleibt, weil sie laut Maeo et al. (2023) am meisten bringt.'),
+  SH_I('schraegbank_curls',2,'10–15',0,'9–10','Supersatz: direkt weiter zu Trizepsdrücken',[],['Bayesian Curl am Kabel','Scottcurls (Preacher)'],'Bizeps in Dehnung.'),
+  SH_I('pushdown',2,'12–15',75,'9–10','2. Übung im Supersatz, danach Pause',['dips'],['Kabel-Kickbacks'],'Seitlicher und mittlerer Trizepskopf.'),
+  SH_I('kabel_crunch',3,'10–15',60,'9','Kniend',['ab_wheel'],['Crunch-Maschine','Hängendes Beinheben'],'Eine Bauchübung reicht in dieser Variante.')]}
+]}
+const SHIFT_RULES=[
+ ['Intensität','RPE 9 = noch 1 Wdh. im Tank, RPE 10 = Versagen. Grundübungen RPE 8–9, Isolation RPE 9–10.'],
+ ['Steigerung','Doppelte Progression: Schaffst du in allen Sätzen das obere Ende der Spanne, nächstes Mal mehr Gewicht (Grundübungen +2,5 kg).'],
+ ['Ausdauer (80 × 10 / 90 × 4)','Back-off-Satz und Liegestütz-Finisher notieren und über die Wochen steigern. Alle 6 Wochen 90 kg testen – Ziel: mehr als 6 Wdh.'],
+ ['Tag 3 nach der Nachtschicht','Bei weniger als ca. 5 h Schlaf: pro Übung 1 Satz weniger, keinen Satz bis zum Versagen. Pre-Workout ca. 11:25 statt 9:25.'],
+ ['Wochenende','Fällt Tag 3 auf Sa/So, bleibt er frei (Familie/Puffer). Eine Einheit darfst du um einen Tag verschieben – im Kalender den Tag antippen.'],
+ ['Deload','Alle 6–8 Wochen einen Zyklus mit halbierten Sätzen und gleichen Gewichten.'],
+ ['Übung tauschen','Übung antippen → „Empfohlene Alternativen“. Sätze und Wdh. bleiben dabei erhalten. Nicht jede Woche tauschen, sonst ist Fortschritt schwer messbar.']];
+function shiftSched(start){const lab=[],t=[],tm=[];
+ for(let k=0;k<7;k++){const we=[0,6].includes(fromIso(addDays(start,4*k+2)).getDay());
+  lab.push('T12','N12','F','F');t.push(null,we?3:0,we?null:1,we?4:2);tm.push(null,'10:00',we?null:'12:00','10:00')}
+ return {rh:'eigen',len:28,base:28,start,lab,t,tm,time:'10:00',shift4:true}}
+function shiftSheet(){const p=S.plan,cur=p&&p.sched&&p.sched.shift4?p.sched.start:'2026-12-08';
+ openSheet(`<h2>4-Tage-Schicht-Split</h2><p class="small muted" style="margin:0">Tag 1 12-h-Tagschicht (Pause) · Tag 2 Nachtschicht ab 17 Uhr, Training 10:00 · Tag 3 frei, Training 12:00 · Tag 4 frei, Training 10:00.</p>
+ <div class="card" style="margin-top:10px"><b>Variante A</b> (Tag 3 Mo–Fr)<div class="small muted">Tag 2 Brust/Rücken · Tag 3 Arme/Schulter · Tag 4 Beine/Bauch</div>
+ <b style="display:block;margin-top:8px">Variante B</b> (Tag 3 Sa/So)<div class="small muted">Tag 2 Brust/Rücken/Schulter · Tag 3 frei · Tag 4 Beine/Bauch/Arme</div></div>
+ <label class="lbl">Datum einer Tagschicht (Tag 1)</label><input type="date" id="shStart" value="${cur}">
+ <button class="btn pri block" style="margin-top:16px" onclick="loadShift()">${p&&p.sched&&p.sched.shift4?'Startdatum übernehmen':'Plan übernehmen'}</button>`)}
+function loadShift(){const start=$('#shStart').value;if(!start){toast('Bitte Datum wählen');return}
+ const p=S.plan;
+ if(p&&p.sched&&p.sched.shift4){p.sched=shiftSched(start);save();closeSheet();tab='plan';render();toast('Startdatum gespeichert');return}
+ const go2=()=>{S.plan={name:'4-Tage-Schicht-Split',tpl:null,goal:'muskel',level:'fort',freq:5,complaints:[],weak:[],prev:false,created:Date.now(),days:shiftDays(),rules:SHIFT_RULES,sched:shiftSched(start)};save();closeSheet();tab='plan';render();toast('Schichtplan übernommen')};
+ if(p)askConfirm('Bestehenden Plan ersetzen? Deine Trainingshistorie bleibt erhalten.','Ersetzen',go2);else go2()}
+function rulesCard(p){return `<div class="card"><h3>Regeln dieses Plans</h3>${p.rules.map(r=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><b class="small">${esc(r[0])}</b><div class="small muted">${esc(r[1])}</div></div>`).join('')}</div>`}
+function recoHTML(di,ii,it){if(!it.alt&&!it.altTxt&&!it.why)return '';
+ const lib=(it.alt||[]).filter(id=>allEx().some(e=>e.id===id));
+ return `${it.why?`<div class="small muted" style="margin-top:10px"><b>Warum:</b> ${esc(it.why)}</div>`:''}
+ ${lib.length?`<div class="sec"><h4>Empfohlene Alternativen</h4>${lib.map(id=>{const x=getEx(id);return `<div class="list-item" onclick="swapItem(${di},${ii},'${id}')"><div class="grow"><div class="ttl">${esc(x.n)}</div><div class="small muted">Sätze & Wdh. bleiben</div></div><span style="color:var(--acc)">⇄</span></div>`}).join('')}</div>`:''}
+ ${(it.altTxt||[]).length?`<div class="small muted" style="margin-top:8px"><b>Weitere Ideen:</b> ${it.altTxt.map(esc).join(' · ')} <span>(als eigene Übung in der Bibliothek anlegen)</span></div>`:''}`}
 function tplGallery(){
  openSheet(`<h2>Vorlagen</h2><p class="muted small" style="margin:0 0 10px">Alle gängigen Trainingspläne. Tippe eine Vorlage an, um Details zu sehen und sie zu testen.</p>
+ <div class="tpl on" onclick="shiftSheet()"><div class="h"><b>4-Tage-Schicht-Split (eigener Plan)</b><span class="tag acc">12-h-Tag / Nacht / 2 frei</span></div><div class="small muted" style="margin-top:3px">Tag 2 Brust/Rücken · Tag 3 Arme/Schulter · Tag 4 Beine/Bauch. Fällt Tag 3 aufs Wochenende: Schulter zu Tag 2, Arme zu Tag 4, Tag 3 frei.</div></div>
  ${Object.entries(TPL).map(([k,t])=>`<div class="tpl" onclick="tplDetail('${k}')"><div class="h"><b>${esc(t.n)}</b><span class="tag">${t.f}× / Woche</span></div><div class="small muted" style="margin-top:3px">${esc(t.d)}</div><div style="margin-top:6px"><span class="tag">${{anf:'Einsteiger',fort:'Fortgeschritten',pro:'Erfahren'}[t.lv]}</span><span class="tag">${esc(t.time)}</span>${t.rot?'<span class="tag acc">rotierend – ideal für Schichtarbeit</span>':''}</div></div>`).join('')}`);
 }
 function tplDetail(k){const t=TPL[k];const o={goal:t.goal||'muskel',level:t.lv==='anf'?'anf':'fort',complaints:[],weak:[],prev:false};const days=buildDays(t,o);
@@ -1514,25 +1600,26 @@ function volumeCard(p){
  <div class="bars">${MAJOR.map(m=>volBar(m,vol[m]||0,freq[m]||0)).join('')}</div>
  <div class="legend2"><span><i class="wlb" style="background:#ef5b5b">&nbsp;</i> &lt; 4</span><span><i class="wlb" style="background:#f5c04a">&nbsp;</i> 4–9 Minimum</span><span><i class="wlb" style="background:#3ecf8e">&nbsp;</i> 10–20 sehr gut</span><span><i class="wlb" style="background:#ff9f4a">&nbsp;</i> &gt; 20 viel</span></div>
  ${deep.length?`<h4 style="margin:14px 0 4px;font-size:13px;color:var(--muted)">TIEFE MUSKELN & PRÄVENTION</h4><div class="bars">${deep.map(m=>volBar(m,vol[m],freq[m],1)).join('')}</div>`:`<div class="small muted" style="margin-top:10px">Tiefe Stabilisatoren (Rotatorenmanschette, tiefe Bauch- und Hüftmuskeln) sind noch nicht im Plan. Tipp: Präventionsblock aktivieren.</div>`}</div>`}
-function cycleLabel(sc,i){if(sc.len%7===0&&RHY[sc.rh]&&RHY[sc.rh].wk)return WD[i%7]+(sc.len>7?' '+(Math.floor(i/7)+1):'');const d=addDays(sc.start,i);return `Tag ${i+1}`}
+function cycleLabel(sc,i){if(sc.shift4){const d=fromIso(addDays(sc.start,i));return WD[(d.getDay()+6)%7]+' · T'+(i%4+1)}if(sc.len%7===0&&RHY[sc.rh]&&RHY[sc.rh].wk)return WD[i%7]+(sc.len>7?' '+(Math.floor(i/7)+1):'');const d=addDays(sc.start,i);return `Tag ${i+1}`}
 function rhythmCard(p){const sc=p.sched;const rh=RHY[sc.rh];const isWeek=sc.len%7===0&&rh&&rh.wk;
  const nxt=[0,1,2,3,4,5,6].map(i=>addDays(todayIso(),i));
  return `<div class="card"><div class="row between"><h3>Mein Rhythmus</h3><button class="btn sm ghost" onclick="rhythmSheet()">Ändern</button></div>
  <div class="small muted">${esc(rh?rh.n:'Eigener Rhythmus')} · Zyklus ${sc.len} Tage${isWeek?'':' · Start '+fmtIso(sc.start)} · Uhrzeit ${esc(sc.time||'18:00')}</div>
  <div class="cyc" style="margin-top:8px">${sc.lab.map((l,i)=>{const v=sc.t[i];return `<div class="c" onclick="editCycDay(${i})"><div class="l">${cycleLabel(sc,i)}</div>${wlBadge(l)}<div class="t">${v==='x'?'●':v!=null?String.fromCharCode(65+v):'<span class="muted" style="font-weight:400">–</span>'}</div></div>`}).join('')}</div>
  <div class="small muted">Buchstabe = fester Trainingstag · ● = nächste Einheit in der Reihenfolge · – = Ruhetag. Tippe einen Tag an, um ihn zu ändern. Einzelne Termine verschiebst du im Kalender.</div>
+ ${sc.shift4?`<div class="okbox" style="margin-top:8px">4-Tage-Schicht mit Wochenend-Regel aktiv: Fällt Tag 3 auf Sa/So, gilt Variante B. „Ändern“ oder „neu vorschlagen“ überschreibt diese Regel – das Startdatum änderst du hier:</div><button class="btn sm pri" style="margin-top:8px" onclick="shiftSheet()">Startdatum (Tag 1) ändern</button>`:''}
  <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" onclick="resuggest()">Trainingstage neu vorschlagen</button><button class="btn sm ghost" onclick="go('cal')">Zum Kalender</button></div></div>`}
 function renderPlan(){
  $('#title').textContent='Plan';
  const v=$('#view');
  $('#hdrAct').innerHTML=`<button class="btn sm ghost" onclick="wissen()">Wissen</button>`;
- if(!S.plan){v.innerHTML=`<div class="empty"><div class="big">🗓️</div><p>Noch kein Trainingsplan.</p></div><button class="btn pri block" onclick="planWizard()">Plan erstellen (Assistent)</button><button class="btn ghost block" style="margin-top:8px" onclick="tplGallery()">Vorlagen ansehen</button>`;return}
+ if(!S.plan){v.innerHTML=`<div class="empty"><div class="big">🗓️</div><p>Noch kein Trainingsplan.</p></div><button class="btn pri block" onclick="planWizard()">Plan erstellen (Assistent)</button><button class="btn ghost block" style="margin-top:8px" onclick="shiftSheet()">4-Tage-Schicht-Split laden</button><button class="btn ghost block" style="margin-top:8px" onclick="tplGallery()">Vorlagen ansehen</button>`;return}
  const p=S.plan;
  let h=`<div class="card hero"><h3 onclick="renamePlan()">${esc(p.name)} ✎</h3>
  <div style="margin-top:4px">${p.tpl&&TPL[p.tpl]?`<span class="tag">${esc(TPL[p.tpl].n)}</span>`:''}<span class="tag">${esc((GOALS[p.goal]||GOALS.fit).n)}</span>${p.weak.map(w=>`<span class="tag acc">Fokus ${esc(w)}</span>`).join('')}${p.complaints.map(c=>`<span class="tag warn">${esc(COMPLAINTS[c])}</span>`).join('')}</div>
  <div class="small muted" style="margin-top:8px">Aufwärmen: 5–10 min locker, dann 1–2 leichte Sätze bei der ersten Übung. Steigerung: Schaffst du in allen Sätzen das obere Ende der Wdh.-Spanne sauber (RPE ≤ 8), nächstes Mal etwas mehr Gewicht.</div>
  <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" onclick="planWizard()">Neuer Plan</button><button class="btn sm ghost" onclick="tplGallery()">Vorlagen</button><button class="btn sm ghost" onclick="togglePrev()">${p.prev?'Prävention: an ✓':'Prävention: aus'}</button></div></div>`;
- h+=rhythmCard(p);
+ h+=rhythmCard(p);if(p.rules)h+=rulesCard(p);
  if(p.complaints.length)h+=`<div class="warnbox" style="margin-bottom:12px">${p.complaints.map(c=>`<div style="margin-bottom:6px"><b>${COMPLAINTS[c]}:</b> ${esc(COMPLAINT_TIPS[c])}</div>`).join('')}<div class="small">Bei akuten oder anhaltenden Schmerzen ärztlich/physiotherapeutisch abklären lassen.</div></div>`;
  h+=p.days.map((d,di)=>`<div class="card"><div class="row between"><div class="dot" style="width:32px;height:32px">${String.fromCharCode(65+di)}</div><h3 class="grow" onclick="renameDay(${di})">${esc(d.name)} ✎</h3><button class="btn sm pri" onclick="startWorkout(${di})">Start</button></div>
   ${d.items.map((it,ii)=>{const e=getEx(it.ex);return `<div class="day-item" onclick="editItem(${di},${ii})"><div style="width:40px;flex:none">${muscleMini(e,40)}</div><div class="grow"><div style="font-weight:600">${esc(e.n)}</div>${it.focus?'<span class="tag acc">Schwerpunkt</span>':''}${it.prev?'<span class="tag">Prävention</span>':''}${it.note?`<div class="small muted">${esc(it.note)}</div>`:''}</div><div class="scheme">${it.sets} × ${esc(it.reps)}${it.kg?`<br>${esc(it.kg)} kg`:''}${it.rest?`<br>${it.rest}s Pause`:''}</div></div>`}).join('')||'<p class="muted small">Noch keine Übungen.</p>'}
@@ -1568,12 +1655,12 @@ function editItem(di,ii){
  <label class="lbl">Notiz zur Übung im Plan</label><input id="en" placeholder="z. B. Tempo 3-1-1, Sitz Stufe 4" value="${esc(it.note||'')}">
  <div class="row" style="margin-top:12px"><button class="btn sm ghost" onclick="moveItem(${di},${ii},-1)">↑ nach oben</button><button class="btn sm ghost" onclick="moveItem(${di},${ii},1)">↓ nach unten</button></div>
  <button class="btn pri block" style="margin-top:12px" onclick="saveItem(${di},${ii})">Speichern</button>
- <div class="sec"><h4>Übung tauschen</h4>${alts.map(x=>`<div class="list-item" onclick="swapItem(${di},${ii},'${x.id}')"><div class="grow"><div class="ttl">${esc(x.n)}</div><div class="small muted">${esc(x.p.map(m=>MUSCLES[m]).join(', '))}</div></div><span style="color:var(--acc)">⇄</span></div>`).join('')||'<p class="muted small">Keine Alternative gefunden.</p>'}</div>
+ ${recoHTML(di,ii,it)}<div class="sec"><h4>Übung tauschen</h4>${alts.map(x=>`<div class="list-item" onclick="swapItem(${di},${ii},'${x.id}')"><div class="grow"><div class="ttl">${esc(x.n)}</div><div class="small muted">${esc(x.p.map(m=>MUSCLES[m]).join(', '))}</div></div><span style="color:var(--acc)">⇄</span></div>`).join('')||'<p class="muted small">Keine Alternative gefunden.</p>'}</div>
  <button class="btn danger block" style="margin-top:8px" onclick="S.plan.days[${di}].items.splice(${ii},1);save();closeSheet();render()">Aus Plan entfernen</button>`);
 }
 function saveItem(di,ii){const it=S.plan.days[di].items[ii];it.sets=Math.max(1,parseInt($('#es').value)||it.sets);it.reps=$('#er').value||it.reps;it.rest=parseInt($('#ep').value)||0;it.kg=$('#ek').value.trim();it.rpe=$('#ee').value.trim();it.note=$('#en').value.trim();save();closeSheet();render()}
 function moveItem(di,ii,d){const a=S.plan.days[di].items,j=ii+d;if(j<0||j>=a.length)return;[a[ii],a[j]]=[a[j],a[ii]];save();closeSheet();render()}
-function swapItem(di,ii,id){const it=S.plan.days[di].items[ii];it.ex=id;Object.assign(it,scheme(S.plan.goal,getEx(id),S.plan.level));save();closeSheet();render();toast('Übung getauscht')}
+function swapItem(di,ii,id){const it=S.plan.days[di].items[ii];const old=it.ex;it.ex=id;if(it.alt){const k=it.alt.indexOf(id);if(k>=0)it.alt[k]=old;else it.alt.unshift(old)}else Object.assign(it,scheme(S.plan.goal,getEx(id),S.plan.level));save();closeSheet();render();toast('Übung getauscht')}
 
 /* Rhythmus bearbeiten */
 let rhEdit=null;
