@@ -133,8 +133,18 @@ ul.errs li:before{content:"✕";position:absolute;left:2px;color:var(--bad);font
 body.has-timer #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .hero{background:linear-gradient(135deg,#2a1708,#181b22 60%);border:1px solid #3d2612}
 /* v2 */
-nav#tabs{grid-template-columns:repeat(5,1fr)}
-nav#tabs button{font-size:11px}
+nav#tabs{grid-template-columns:repeat(6,1fr)}
+nav#tabs button{font-size:10.5px}
+/* v2.4 */
+.pf small{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}.pfi{display:flex;align-items:center;gap:6px}.pfi input{min-width:0}.pfi span{color:var(--muted);font-size:13px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.avatar{width:46px;height:46px;flex:none;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:800;color:#1a0d02;font-size:20px}
+input.nm{background:none;border:0;padding:0;font-size:18px;font-weight:700;color:var(--text);width:100%}
+.fa-big{font-size:56px;font-weight:800;line-height:1;color:var(--ok)}
+.xpbar{height:8px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:8px}.xpbar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.kv:last-of-type{border-bottom:0}.kv span:last-child{text-align:right;flex:none}
+.bdg{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font-size:11.5px;line-height:1.25}.bdg b{display:block;font-size:26px;margin-bottom:4px}.bdg.off{opacity:.35;filter:grayscale(1)}
+details.guide{margin-top:6px;font-size:13.5px}details.guide summary{color:#ffb27a;cursor:pointer;padding:4px 0}details.guide ol{margin:6px 0 4px;padding-left:20px;color:var(--text)}details.guide li{margin-bottom:5px}
 .setrow,.sethdr{grid-template-columns:26px 1fr 1fr .8fr 46px;gap:6px}
 .setrow input.rpe{font-size:15px;color:var(--warn)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -198,6 +208,7 @@ nav#tabs button{font-size:11px}
   <button data-t="plan" onclick="go('plan')"><svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8z"/><path d="M9 4v4H5M9 12h6M9 16h6"/></svg>Plan</button>
   <button data-t="lib" onclick="go('lib')"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Übungen</button>
   <button data-t="hist" onclick="go('hist')"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Verlauf</button>
+  <button data-t="me" onclick="go('me')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</button>
 </nav>
 
 <div id="sheet" class="sheet hidden"><div class="sheet-bg" onclick="closeSheet()"></div><div class="sheet-body" id="sheetBody"></div></div>
@@ -205,7 +216,7 @@ nav#tabs button{font-size:11px}
 
 <script>
 'use strict';
-const APP_VERSION='2.3';
+const APP_VERSION='2.4';
 /* ---------- Basis ---------- */
 const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -923,11 +934,11 @@ const LVL_NAMES={anf:'Einsteiger',fort:'Fortgeschritten',pro:'Profi'};
 
 /* ---------- Speicher ---------- */
 const KEY='gymhelper_v1';
-const defState=()=>({custom:[],plan:null,workouts:[],active:null,notes:{},cal:{},settings:{rest:90,time:'18:00',dur:60,level:'anf'}});
+const defState=()=>({custom:[],plan:null,workouts:[],active:null,notes:{},cal:{},settings:{rest:90,time:'18:00',dur:60,level:'anf'},profile:defProfile()});
 let S=defState();
 function loadState(){try{const r=localStorage.getItem(KEY);if(r)return migrate(Object.assign(defState(),JSON.parse(r)))}catch(e){console.error(e)}return defState()}
 function migrate(s){
- s.cal=s.cal||{};s.settings=Object.assign({rest:90,time:'18:00',dur:60},s.settings||{});
+ s.cal=s.cal||{};s.profile=Object.assign(defProfile(),s.profile||{});s.settings=Object.assign({rest:90,time:'18:00',dur:60},s.settings||{});
  if(s.plan&&!s.plan.sched){const n=s.plan.days.length;s.plan.sched=weeklySched(n,null);s.plan.freq=Math.min(6,Math.max(1,n))}
  for(const w of s.workouts)if(!w.date)w.date=iso(w.start);
  /* v2.3: Varianten-Einheiten eindeutig benennen (A · → A1, A2 …; B · → B1, B2 …) */
@@ -996,7 +1007,7 @@ function go(t){if(t===tab){render();window.scrollTo(0,0);return}
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
  $('#hdrAct').innerHTML='';
- ({train:renderTrain,cal:renderCal,lib:renderLib,plan:renderPlan,hist:renderHist})[tab]();
+ ({train:renderTrain,cal:renderCal,lib:renderLib,plan:renderPlan,hist:renderHist,me:renderMe})[tab]();
 }
 const sheetScroll=fn=>{const sc=$('#sheetBody').scrollTop;sheetNoPush=true;try{fn()}finally{sheetNoPush=false}$('#sheetBody').scrollTop=sc};
 
@@ -1138,17 +1149,20 @@ function delSet(ei){S.active.entries[ei].sets.pop();save();renderTrain()}
 function moveEx(ei,d){const a=S.active.entries,j=ei+d;if(j<0||j>=a.length)return;[a[ei],a[j]]=[a[j],a[ei]];save();renderTrain()}
 function removeEntry(ei){askConfirm('Übung aus dem Training entfernen?','Entfernen',()=>{S.active.entries.splice(ei,1);save();renderTrain()})}
 function addEntry(id){if(!S.active){toast('Kein Training aktiv');return}S.active.entries.push({ex:id,sets:[newSet(),newSet(),newSet()]});save();closeSheet();if(tab!=='train')go('train');else renderTrain();setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),50)}
-function finishWorkout(){
+function finishWorkout(force){
  const w=S.active;
+ if(!force){const jw=jumpWarn(w);if(jw.length){window._cf=()=>finishWorkout(true);openSheet(`<h2>Stimmt das?</h2><p class="muted">Diese Werte sind ein ungewöhnlich großer Sprung:</p><ul class="cues">${jw.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="small muted">Tippfehler passieren schnell (z. B. 100 statt 10). Bitte kurz prüfen.</p><div class="row" style="margin-top:18px"><button class="btn ghost grow" onclick="closeSheet()">Korrigieren</button><button class="btn pri grow" onclick="closeSheet();window._cf()">Stimmt so</button></div>`);return}}
  const entries=w.entries.map(e=>({ex:e.ex,q:e.q||'',fm:e.fm||[],pain:e.pain||0,note:e.note||'',sets:e.sets.filter(s=>s.done).map(s=>({w:num(s.w)??0,r:num(s.r)??0,e:num(s.e)}))})).filter(e=>e.sets.length);
  if(!entries.length){toast('Noch keine Sätze abgehakt ✓');return}
  const end=w.bf?w.start+(S.settings.dur||60)*60000:Date.now();
  const rec={id:w.id,name:w.name,start:w.start,end,date:w.date||iso(w.start),day:w.day,lab:w.lab||null,note:w.note||'',entries};
+ rec.xp=workoutXP(rec,w.bf);rec.xpv=1;if(force)rec.chk=1;
  S.workouts.push(rec);S.workouts.sort((a,b)=>b.start-a.start);
  S.active=null;stopRest();save();
  const prs=entries.filter(e=>{if(isCardio(e.ex)||isTime(e.ex))return false;const best=Math.max(...e.sets.map(e1rm));const old=bestE1rm(e.ex,w.id);return old>0&&best>old}).map(e=>getEx(e.ex).n);
  render();
  openSheet(`<h2>Stark! 💪</h2><p class="muted">Training gespeichert: ${entries.length} Übungen, ${fmtNum(volume(rec))} kg Volumen${w.bf?'':`, ${Math.round((end-w.start)/60000)} min`}.</p>${prs.length?`<div class="card"><b>Neue Bestleistung</b><div class="small muted">${prs.map(esc).join(', ')}</div></div>`:''}
+ ${(()=>{const nb=badgeNews();return `<div class="card"><b>${rec.xp?`+${rec.xp} XP`:'Keine XP'}</b><div class="small muted">${w.bf?'Nachträge werden gespeichert, zählen aber nicht für XP.':rec.xp?'Level '+lvFor(xpTotal()).l+' · Fortschritt unter Profil → Erfolge':'Für XP: am selben Tag, mind. 3 Sätze und 10 Minuten – höchstens '+XP_DAY+' XP pro Tag.'}</div>${nb.length?`<div style="margin-top:6px">Neues Abzeichen: ${nb.map(b=>b.e+' <b>'+esc(b.n)+'</b>').join(', ')}</div>`:''}</div>`})()}
  <label class="lbl">Wie anstrengend war das Training insgesamt? (1–10)</label><div class="pain">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button onclick="setSessRpe('${rec.id}',${n},this)">${n}</button>`).join('')}</div>
  <label class="lbl">Wie fühlst du dich?</label><div class="chips">${['💪 Stark','🙂 Gut','😐 Okay','😴 Müde','🤕 Beschwerden'].map(x=>`<button class="chip" onclick="setFeel('${rec.id}','${x}',this)">${x}</button>`).join('')}</div>
  <button class="btn pri block" style="margin-top:16px" onclick="closeSheet()">Fertig</button>`);
@@ -1273,6 +1287,7 @@ async function showEx(id){
   <div class="small" style="margin-top:6px">${e.p.map(m=>`<a href="#" onclick="showMuscle('${m}');return false" style="color:#ffb27a">${esc(MUSCLES[m])}</a>`).join(', ')}${(e.s||[]).length?` <span class="muted">· ${e.s.map(m=>esc(MUSCLES[m])).join(', ')}</span>`:''}</div></div>
  ${e.er&&e.er.length?`<div class="sec"><h4>Abfälschen vermeiden</h4><ul class="errs">${e.er.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
  ${e.sf&&e.sf.length?`<div class="sec okbox"><b>Sicherheit & Verletzungsprävention</b><ul class="cues" style="margin-top:6px">${e.sf.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
+ ${(()=>{const mine=(e.av||[]).filter(a=>S.profile.complaints.includes(a)).map(a=>COMPLAINTS[a]);return mine.length?`<div class="sec errbox">⚠️ <b>Betrifft deine Beschwerden (${mine.join(', ')}).</b> Nur schmerzfrei und mit wenig Gewicht ausführen oder eine Alternative wählen.</div>`:''})()}
  ${avoid.length?`<div class="sec warnbox">⚠️ Vorsicht bei Beschwerden: <b>${avoid.join(', ')}</b>. Nur schmerzfrei ausführen oder Alternative wählen.</div>`:''}
  <div class="sec"><h4>Videos & eigene Aufnahmen</h4>
   <a class="btn sm ghost" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n.replace(/\s*\(.*\)/,'')+' richtige Ausführung Technik')}" target="_blank" rel="noopener">▶ Technik-Videos von Trainern (YouTube)</a>
@@ -1507,6 +1522,7 @@ function rankTpl(){
   if(['split3','split4','split5','ppl3'].includes(k))s-=.4;
   return [k,t,s]}).sort((a,b)=>b[2]-a[2])}
 function planWizard(){
+ if(!wiz._pf){wiz._pf=1;const p=S.profile;if(p.goal&&GOALS[p.goal])wiz.goal=p.goal;if(p.complaints.length)wiz.complaints=p.complaints.filter(c=>COMPLAINTS[c]);if(p.goal)wiz.tpl=rankTpl()[0][0]}
  const chip=(k,v,lbl,multi)=>{const on=multi?wiz[k].includes(v):wiz[k]===v;return `<button class="chip ${on?'on':''}" onclick="wizSet('${k}','${v}',${multi})">${lbl}</button>`};
  const ranked=rankTpl(),best=ranked[0][0];
  const rh=RHY[wiz.rh];
@@ -1914,6 +1930,14 @@ function importData(inp){
 }
 /* ---------- Wissen & Quellen ---------- */
 const REFS={
+ nes11:['Nes et al. (2011), Med Sci Sports Exerc: VO₂max ohne Belastungstest schätzen (HUNT-Studie, 4.637 Erwachsene) – Formel aus Alter, Taille, Ruhepuls und Aktivität.','https://pubmed.ncbi.nlm.nih.gov/21502897'],
+ nes14:['Nes et al. (2014), Med Sci Sports Exerc: Die geschätzte Fitness sagt das Sterberisiko über Jahrzehnte voraus.','https://pubmed.ncbi.nlm.nih.gov/24576863/'],
+ loe13:['Loe et al. (2013), PLoS One: VO₂max-Referenzwerte von 3.816 gesunden Männern und Frauen (HUNT 3) – Grundlage fürs Fitnessalter.','https://pmc.ncbi.nlm.nih.gov/articles/PMC3654926'],
+ ntnu:['NTNU CERG: Fitness-Rechner und Fitnessalter (Originalrechner der Forschungsgruppe).','https://ntnu.edu/cerg/vo2max'],
+ yang19:['Yang et al. (2019), JAMA Netw Open: Liegestütz-Fähigkeit und Herz-Kreislauf-Ereignisse (1.104 Feuerwehrmänner, 10 Jahre).','https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2724778'],
+ brito12:['Brito et al. (2012), Eur J Prev Cardiol: Hinsetzen & Aufstehen vom Boden (0–10 Punkte) und Sterberisiko bei 51- bis 80-Jährigen.','https://pubmed.ncbi.nlm.nih.gov/?term=Brito+2012+sitting-rising+test+mortality'],
+ araujo20:['Araújo et al. (2020), Eur J Prev Cardiol: Alters- und Geschlechtsnormen für den Sitz-Aufsteh-Test (6.141 Erwachsene).','https://journals.sagepub.com/doi/10.1177/2047487319847004'],
+ leong15:['Leong et al. (2015), Lancet (PURE): Handkraft als einfacher Hinweis auf das Sterberisiko.','https://pubmed.ncbi.nlm.nih.gov/?term=Leong+2015+prognostic+value+of+grip+strength+PURE'],
  who:['WHO (2020): Guidelines on physical activity and sedentary behaviour – mind. 2 Tage/Woche Muskelkräftigung.','https://www.who.int/publications/i/item/9789240015128'],
  freq:['Schoenfeld, Ogborn & Krieger (2016), Sports Medicine: Trainingsfrequenz und Hypertrophie – ≥ 2×/Woche pro Muskel vorteilhaft.','https://pubmed.ncbi.nlm.nih.gov/?term=Schoenfeld+2016+effects+of+resistance+training+frequency+on+measures+of+muscle+hypertrophy'],
  vol:['Schoenfeld, Ogborn & Krieger (2017), J Sports Sci: Dosis-Wirkung von Wochensätzen – mehr Sätze, mehr Wachstum (≥ 10 Sätze/Woche).','https://pubmed.ncbi.nlm.nih.gov/?term=Schoenfeld+2017+dose-response+relationship+between+weekly+resistance+training+volume+and+increases+in+muscle+mass'],
@@ -1940,7 +1964,7 @@ const REFS={
 const ref=k=>`<div class="ref">${esc(REFS[k][0])} <a href="${REFS[k][1]}" target="_blank" rel="noopener">Quelle</a></div>`;
 function wissen(sec){
  openSheet(`<h2>Wissen & Studien</h2><p class="small muted" style="margin:0">Kurz zusammengefasst, worauf die Pläne in Gymhelper beruhen. Kein Ersatz für ärztliche oder physiotherapeutische Beratung.</p>
- <div class="chips" style="margin-top:10px">${[['grund','Grundregeln'],['volumen','Volumen'],['rpe','RPE'],['schicht','Schichtarbeit'],['praev','Verletzungen'],['tief','Tiefe Muskeln'],['quellen','Quellen']].map(([k,l])=>`<button class="chip" onclick="document.getElementById('w_${k}').scrollIntoView({behavior:'smooth'})">${l}</button>`).join('')}</div>
+ <div class="chips" style="margin-top:10px">${[['grund','Grundregeln'],['volumen','Volumen'],['rpe','RPE'],['schicht','Schichtarbeit'],['praev','Verletzungen'],['tief','Tiefe Muskeln'],['fitnessalter','Fitnessalter'],['quellen','Quellen']].map(([k,l])=>`<button class="chip" onclick="document.getElementById('w_${k}').scrollIntoView({behavior:'smooth'})">${l}</button>`).join('')}</div>
  <div class="sec" id="w_grund"><h4>Die Grundregeln</h4><ul class="cues">
   <li><b>Mindestens 2 Krafttage pro Woche</b> für alle großen Muskelgruppen – das empfiehlt auch die WHO.</li>
   <li><b>Jeden Muskel ≥ 2× pro Woche</b> trainieren ist bei gleichem Volumen meist etwas besser als 1×. Deshalb empfiehlt Gymhelper eher Ganzkörper, OK/UK oder PPL statt 5er-Split.</li>
@@ -1968,9 +1992,271 @@ function wissen(sec){
   <li><b>Belastung langsam steigern:</b> Neue Übungen und Volumen in kleinen Schritten – besonders exzentrisch betonte Übungen wie Nordic Curls.</li>
   <li><b>Gezielte Programme:</b> Nordic Curls (Beinbeuger), Copenhagen Plank (Leiste), Gleichgewichtstraining (Sprunggelenk) sind in Studien besonders gut belegt.</li></ul></div>
  <div class="sec" id="w_tief"><h4>Tiefe und oft vernachlässigte Muskeln</h4>${DEEP.map(m=>`<div class="list-item" onclick="showMuscle('${m}')"><div class="grow"><div class="ttl">${esc(MUSCLES[m])}</div><div class="small muted">${esc((MINFO[m]||{}).h||'')}</div></div></div>`).join('')}</div>
+ <div class="sec" id="w_fitnessalter"><h4>Fitnessalter, Kraft-Check & Erfolge</h4><ul class="cues">
+  <li><b>Fitnessalter:</b> Die maximale Sauerstoffaufnahme (VO₂max) ist einer der stärksten Hinweise auf die Gesundheit von Herz und Kreislauf. Gymhelper schätzt sie mit der Formel der NTNU (HUNT-Studie, Norwegen) aus Alter, Taillenumfang, Ruhepuls und Aktivität. Das Fitnessalter ist das Alter, in dem gesunde Menschen deines Geschlechts im Schnitt dieselbe VO₂max haben.</li>
+  <li><b>Grenzen:</b> Es ist eine Schätzung (im Mittel ca. ±5–6 ml/kg/min) und keine Diagnose. Die Daten stammen aus Norwegen. Bei Herzrhythmusstörungen, Betablockern oder Rheuma ist die Formel ungenauer. Eine Uhr-VO₂max oder ein Cooper-Test ersetzt die Schätzung.</li>
+  <li><b>Kraft-Check:</b> Liegestütze (Normen nach ACSM; die Studie zum Herzrisiko untersuchte nur Männer), Hinsetzen & Aufstehen vom Boden und optional Handkraft. Diese Tests hängen in Studien mit Gesundheit zusammen. Eine geprüfte Formel, die sie mit der Ausdauer zu einem Alter verrechnet, gibt es nicht – deshalb zeigt Gymhelper sie getrennt.</li>
+  <li><b>Erfolge:</b> XP gibt es für regelmäßiges Training am selben Tag, mit Tageslimit. Die Serie zählt nur geplante Einheiten, damit Schicht- und Dienstpläne nicht bestraft werden.</li></ul>
+  ${['nes11','nes14','loe13','ntnu','yang19','brito12','araujo20','leong15'].map(ref).join('')}</div>
  <div class="sec" id="w_quellen"><h4>Quellen</h4>${Object.keys(REFS).map(ref).join('')}</div>`);sheetReopen=()=>wissen();
  if(sec)setTimeout(()=>{const el=document.getElementById('w_'+sec);if(el)el.scrollIntoView()},60);
 }
+
+/* ---------- v2.4: Profil, Fitnessalter, Kraft-Check, Erfolge ---------- */
+function defProfile(){return {name:'',born:null,sex:'',height:null,waist:null,rhr:null,goal:'',goalKg:null,complaints:[],weights:[],tests:[]}}
+const profAge=()=>{const p=S.profile;return p.born?new Date().getFullYear()-p.born:null};
+const curKg=()=>{const w=S.profile.weights;return w.length?w[w.length-1].kg:null};
+const bmi=()=>{const h=S.profile.height,k=curKg();return h&&k?k/((h/100)**2):null};
+/* Aktivitäts-Index nach Nes et al. 2011 (HUNT): Häufigkeit + Intensität + Dauer */
+const PA_Q={
+ f:{q:'Wie oft treibst du Sport oder bewegst dich so, dass du ins Schwitzen kommst?',o:[[0,'Nie / seltener als 1× pro Woche'],[1,'1× pro Woche'],[2,'2–3× pro Woche'],[3,'Fast jeden Tag']]},
+ i:{q:'Wie anstrengend ist das meistens?',o:[[0,'Locker – kaum außer Atem (z. B. Spaziergang)'],[5,'Ich schwitze und atme schwer (z. B. zügiges Training)'],[10,'Bis an meine Grenze (z. B. Intervalle, sehr harte Sätze)']]},
+ d:{q:'Wie lange dauert eine Einheit meistens?',o:[[1,'Unter 30 Minuten'],[1.5,'30 Minuten oder länger']]}
+};
+/* VO2max-Schätzung ohne Belastungstest: Nes et al. 2011, Med Sci Sports Exerc (Taillen-Variante) */
+function vo2Nes(sex,age,waist,rhr,pa){
+ if(sex==='m')return 100.27-0.296*age-0.369*waist-0.155*rhr+0.226*pa;
+ if(sex==='f')return 74.74-0.247*age-0.259*waist-0.114*rhr+0.198*pa;return null}
+/* Cooper-Test (12 min Laufen): Cooper 1968 */
+const vo2Cooper=m=>(m-504.9)/44.73;
+/* Mittlere VO2max gesunder Erwachsener (HUNT 3, Loe et al. 2013), Altersmitte 25 … 75 */
+const VO2REF={m:[54.4,49.1,47.2,42.6,39.2,35.3],f:[43.0,40.0,38.4,34.4,31.1,28.3]};
+function fitAge(sex,vo2){const r=VO2REF[sex];if(!r||vo2==null)return null;const ag=[25,35,45,55,65,75];
+ let a;if(vo2>=r[0])a=25-(vo2-r[0])/((r[0]-r[1])/10);else if(vo2<=r[5])a=75+(r[5]-vo2)/((r[4]-r[5])/10);
+ else for(let i=0;i<5;i++)if(vo2<=r[i]&&vo2>=r[i+1]){a=ag[i]+(r[i]-vo2)/(r[i]-r[i+1])*10;break}
+ return Math.round(Math.min(90,Math.max(18,a)))}
+function testCalc(t){const vo2=t.vo2m!=null?t.vo2m:t.cooper?vo2Cooper(t.cooper):vo2Nes(t.sex,t.age,t.waist,t.rhr,t.pa);
+ return {vo2:vo2!=null?Math.round(vo2*10)/10:null,fa:fitAge(t.sex,vo2),src:t.vo2m!=null?'Uhr / Labor':t.cooper?'Cooper-Test':'Schätzformel'}}
+/* Liegestütz-Normen (ACSM / Canadian Standardized Test of Fitness; Frauen auf den Knien) */
+const PUSH_N={m:[[36,29,22,17],[30,22,17,12],[25,17,13,10],[21,13,10,7],[18,11,8,5]],f:[[30,21,15,10],[27,20,13,8],[24,15,11,5],[21,11,7,2],[17,12,5,2]]};
+const RATE=[['sehr gut','var(--ok)'],['gut','var(--ok)'],['mittel','var(--warn)'],['ausbaufähig','var(--warn)'],['niedrig','var(--bad)']];
+function pushRate(sex,age,n){const t=PUSH_N[sex];if(!t||n==null||!age)return null;const row=t[Math.min(4,Math.max(0,Math.floor((age-20)/10)))];let i=row.findIndex(x=>n>=x);return RATE[i<0?4:i]}
+/* Sitz-Aufsteh-Test (Brito et al. 2012): 0–3 / 3,5–5,5 / 6–7,5 / 8–10 */
+function srtRate(s){if(s==null)return null;return s>=8?RATE[0]:s>=6?RATE[1]:s>=3.5?RATE[2]:RATE[4]}
+const rateHTML=r=>r?`<b style="color:${r[1]}">${r[0]}</b>`:'';
+const lastTest=()=>{const t=S.profile.tests;return t.length?t[t.length-1]:null};
+
+/* ---------- Erfolge: XP, Level, Serie, Abzeichen ---------- */
+const XP_DAY=150,XP_CHECK=100,XP_BADGE=50,CHECK_DAYS=56,LEGACY_XP=60;
+const LV_NAMES=['Neuling','Anfänger','Durchstarter','Stammgast','Hantelfreund','Eisenbieger','Kraftpaket','Ausdauerläufer','Athlet','Routinier','Veteran','Eiserner','Titan','Legende'];
+const lvFor=xp=>{let l=1,need=150,acc=0;while(xp>=acc+need){acc+=need;l++;need=150+50*(l-1)}return {l,cur:xp-acc,need,name:LV_NAMES[Math.min(l-1,LV_NAMES.length-1)]}};
+/* XP für ein neues Training – nur am selben Tag, mit Mindestumfang und Tageslimit */
+function workoutXP(rec,bf){
+ if(bf)return 0;
+ const sets=rec.entries.reduce((a,e)=>a+e.sets.length,0),mins=(rec.end-rec.start)/60000;
+ if(sets<3||mins<10)return 0;
+ let xp=50+Math.min(sets,20)*3;
+ if(planInfo(rec.date).t!=null)xp+=30;
+ xp+=Math.min(10,rec.entries.filter(e=>(e.fm&&e.fm.length)||e.q).length*2);
+ const today=S.workouts.filter(w=>w.date===rec.date&&w.id!==rec.id).reduce((a,w)=>a+(w.xp||0),0);
+ return Math.max(0,Math.min(xp,XP_DAY-today))}
+/* Geplante Einheiten seit Planstart: erledigt, wenn am Tag selbst oder am Folgetag trainiert wurde */
+function planDays(){const p=S.plan;if(!p||!p.sched||!p.days.length)return [];
+ const td=todayIso(),from=p.sched.start>addDays(td,-365)?p.sched.start:addDays(td,-365),done=new Set(S.workouts.map(w=>w.date));
+ const out=[];for(let d=from;d<=td;d=addDays(d,1)){if(planInfo(d).t==null)continue;const ok=done.has(d)||(d<td&&done.has(addDays(d,1)));if(d===td&&!ok)continue;out.push({d,ok})}
+ return out}
+function streaks(){const pd=planDays();let cur=0,best=0,run=0;for(const x of pd){run=x.ok?run+1:0;best=Math.max(best,run)}
+ for(let i=pd.length-1;i>=0;i--){if(pd[i].ok)cur++;else{if(pd[i].d===addDays(todayIso(),-1)&&i===pd.length-1)continue;break}}
+ const r=pd.filter(x=>x.d>=addDays(todayIso(),-27));return {cur,best,quote:r.length?Math.round(r.filter(x=>x.ok).length/r.length*100):null,n4:r.length}}
+function prCount(){let n=0;const best={};for(const w of S.workouts.slice().reverse())for(const e of w.entries){if(isCardio(e.ex)||isTime(e.ex))continue;const b=Math.max(0,...e.sets.map(e1rm));if(best[e.ex]&&b>best[e.ex])n++;best[e.ex]=Math.max(best[e.ex]||0,b)}return n}
+function badges(){
+ const W=S.workouts,n=W.length,st=streaks(),tons=W.reduce((a,w)=>a+volume(w),0)/1000,tests=S.profile.tests,age=profAge();
+ const fas=tests.map(t=>testCalc(t).fa).filter(x=>x!=null),p=S.profile;
+ const shift=W.filter(w=>w.lab&&w.lab!=='F'&&w.lab!=='U').length,felt=W.reduce((a,w)=>a+w.entries.filter(e=>e.fm&&e.fm.length).length,0);
+ return [
+  ['first','🥇','Erste Einheit','Dein erstes Training gespeichert',n>=1],
+  ['w10','🔟','10 Einheiten','10 Trainings gespeichert',n>=10],
+  ['w50','🏅','50 Einheiten','50 Trainings gespeichert',n>=50],
+  ['w100','💯','100 Einheiten','100 Trainings gespeichert',n>=100],
+  ['pr','📈','Neuer Rekord','Eine Bestleistung (geschätztes 1RM) übertroffen',prCount()>=1],
+  ['pr10','🚀','10 Rekorde','10 Bestleistungen übertroffen',prCount()>=10],
+  ['s5','🔥','Dranbleiber','5 geplante Einheiten in Folge erledigt',st.best>=5],
+  ['s15','☄️','Unaufhaltsam','15 geplante Einheiten in Folge erledigt',st.best>=15],
+  ['q90','🎯','Planerfüller','In 4 Wochen mind. 90 % der geplanten Einheiten (mind. 6)',st.n4>=6&&st.quote>=90],
+  ['t10','🏗️','10 t bewegt','Insgesamt 10 Tonnen Volumen',tons>=10],
+  ['t100','🏔️','100 t bewegt','Insgesamt 100 Tonnen Volumen',tons>=100],
+  ['shift','🌙','Schicht-Held','5 Trainings an Arbeits- oder Diensttagen',shift>=5],
+  ['felt','📝','Körpergefühl','Bei 20 Übungen notiert, welcher Muskel gearbeitet hat',felt>=20],
+  ['prof','🪪','Profil komplett','Alter, Geschlecht, Größe, Gewicht und Ziel eingetragen',!!(p.born&&p.sex&&p.height&&curKg()&&p.goal)],
+  ['check','🩺','Erster Fitness-Check','Fitnessalter zum ersten Mal ermittelt',fas.length>=1],
+  ['check3','🔁','Dranbleiben zahlt sich aus','3 Fitness-Checks im Abstand von je 8 Wochen',tests.filter(t=>t.xp).length>=3],
+  ['young','🎂','Jünger als du bist','Fitnessalter unter deinem echten Alter',fas.length&&age&&fas[fas.length-1]<age],
+  ['fa5','⏳','5 Jahre jünger','Fitnessalter um 5 Jahre verbessert',fas.length>1&&fas[0]-fas[fas.length-1]>=5],
+  ['backup','💾','Gut gesichert','Eine Datensicherung exportiert',!!S.settings.lastBackup]
+ ].map(([id,e,n,d,ok])=>({id,e,n,d,ok:!!ok}))}
+function xpTotal(){const W=S.workouts.reduce((a,w)=>a+(w.xp!=null?w.xp:w.xpv?0:LEGACY_XP),0);
+ return W+S.profile.tests.reduce((a,t)=>a+(t.xp||0),0)+badges().filter(b=>b.ok).length*XP_BADGE}
+function quests(){const ws=iso(weekStart(Date.now())),td=todayIso(),out=[];
+ if(S.plan&&S.plan.sched){let pl=0,dn=0;const done=new Set(S.workouts.map(w=>w.date));for(let i=0;i<7;i++){const d=addDays(ws,i);if(planInfo(d).t!=null){pl++;if(done.has(d)||(d<td&&done.has(addDays(d,1))))dn++}}
+  if(pl)out.push(['🎯',`Diese Woche alle ${pl} geplanten Einheiten`,Math.min(dn,pl)+'/'+pl])}
+ const felt=S.workouts.filter(w=>w.date>=ws).reduce((a,w)=>a+w.entries.filter(e=>e.fm&&e.fm.length).length,0);
+ out.push(['📝','Diese Woche 5× notieren, welcher Muskel gearbeitet hat',Math.min(felt,5)+'/5']);
+ const lt=S.profile.tests.filter(t=>t.xp).pop();
+ if(!lt)out.push(['🩺','Ersten Fitness-Check machen','offen']);
+ else{const due=addDays(lt.date,CHECK_DAYS),dd=dayDiff(td,due);out.push(['🩺','Fitness-Check wiederholen',dd>0?'in '+dd+' Tagen':'jetzt'])}
+ if(backupDue())out.push(['💾','Datensicherung exportieren','offen']);
+ return out}
+/* Neue Abzeichen seit dem letzten Blick melden */
+function badgeNews(){const got=badges().filter(b=>b.ok).map(b=>b.id),seen=S.profile.seen||[];const nw=got.filter(x=>!seen.includes(x));
+ if(!S.profile.seen){S.profile.seen=got;save();return []}
+ if(nw.length){S.profile.seen=got;save()}return badges().filter(b=>nw.includes(b.id))}
+
+/* ---------- Profil-Reiter ---------- */
+function renderMe(){
+ $('#title').textContent='Profil';
+ const p=S.profile,age=profAge(),lt=lastTest(),lc=lt?testCalc(lt):null,xp=xpTotal(),lv=lvFor(xp),st=streaks(),bd=badges(),nb=bd.filter(b=>b.ok).length;
+ const chip=(k,v,l,multi)=>{const on=multi?p[k].includes(v):p[k]===v;return `<button class="chip ${on?'on':''}" onclick="profSet('${k}','${v}',${multi?1:0})">${l}</button>`};
+ const inp=(k,l,u,ph,mode='decimal')=>`<div class="pf"><small>${l}</small><div class="pfi"><input inputmode="${mode}" value="${p[k]??''}" placeholder="${ph}" onchange="profNum('${k}',this.value)"><span>${u}</span></div></div>`;
+ const b=bmi(),wts=p.weights.slice(-12);
+ $('#view').innerHTML=`
+ <div class="card"><div class="row"><div class="avatar">${esc((p.name||'?').trim().charAt(0).toUpperCase()||'?')}</div><div class="grow"><input class="nm" value="${esc(p.name)}" placeholder="Dein Name" onchange="S.profile.name=this.value.trim();save();renderMe()"><div class="small muted">Level ${lv.l} · ${esc(lv.name)}${lc&&lc.fa?' · Fitnessalter '+lc.fa:''}</div></div></div></div>
+ <div class="card" onclick="fitSheet()"><div class="row between"><h3>Fitnessalter</h3><span class="small muted">Details ›</span></div>
+  ${lc&&lc.fa?`<div class="row" style="align-items:flex-end;gap:12px"><div class="fa-big" style="color:${faCol(lc.fa,age)}">${lc.fa}</div><div class="small" style="padding-bottom:6px">${age?`echtes Alter <b>${age}</b><br>`:''}VO₂max ${fmtNum(lc.vo2)} ml/kg/min<br><span class="muted">Check vom ${fmtIso(lt.date)}</span></div></div>`
+  :`<p class="small muted" style="margin:4px 0 10px">Schätzt aus Ruhepuls, Taillenumfang und Aktivität, wie fit dein Herz-Kreislauf-System im Vergleich zu deinem Alter ist. Dauert ca. 5 Minuten, mit Anleitung.</p><button class="btn pri block" onclick="event.stopPropagation();checkWizard()">Fitness-Check starten</button>`}</div>
+ <div class="card" onclick="achSheet()"><div class="row between"><h3>Level ${lv.l} · ${esc(lv.name)}</h3><span class="small muted">Erfolge ›</span></div>
+  <div class="small muted">${fmtNum(lv.cur)} / ${lv.need} XP bis Level ${lv.l+1}</div><div class="xpbar"><i style="width:${Math.round(lv.cur/lv.need*100)}%"></i></div>
+  <div class="row" style="margin-top:10px"><div class="stat"><b>${st.cur} 🔥</b><span>${S.plan?'geplante Einheiten in Folge':'Serie startet mit einem Plan'}</span></div><div class="stat"><b>${nb}/${bd.length}</b><span>Abzeichen</span></div></div></div>
+ <div class="card"><h3>Körperdaten</h3>
+  <div class="g3">${inp('born','Geburtsjahr','','1993','numeric')}${inp('height','Größe','cm','180')}<div class="pf"><small>Gewicht</small><div class="pfi"><input inputmode="decimal" value="${curKg()!=null?String(curKg()).replace('.',','):''}" placeholder="80" onchange="addWeight(this.value)"><span>kg</span></div></div></div>
+  <label class="lbl">Geschlecht (für Normwerte und Formel)</label><div class="chips">${chip('sex','m','Mann')}${chip('sex','f','Frau')}${chip('sex','','Keine Angabe')}</div>
+  <div class="g2" style="margin-top:4px">${inp('waist','Taillenumfang','cm','90')}${inp('rhr','Ruhepuls','/min','60','numeric')}</div>
+  <div class="small muted" style="margin-top:8px">${age?`Alter ${age} · `:''}${b?`BMI ${fmtNum(b)} <span class="muted">(sagt bei viel Muskelmasse wenig aus)</span>`:'BMI erscheint mit Größe und Gewicht'}</div>
+  ${wts.length>1?`<div class="chart" style="margin-top:10px"><div class="small muted">Gewichtsverlauf (kg)</div>${lineChart(wts.map(w=>({l:fmtIso(w.d,{day:'2-digit',month:'2-digit'}),v:w.kg})))}</div>`:''}
+  ${p.goalKg&&curKg()?`<div class="small" style="margin-top:6px">Zielgewicht ${fmtNum(p.goalKg)} kg · noch ${fmtNum(Math.abs(curKg()-p.goalKg))} kg</div>`:''}
+  <div class="small muted" style="margin-top:6px">Neues Gewicht einfach oben eintragen – es wird mit Datum gespeichert.</div></div>
+ <div class="card"><h3>Hauptziel</h3><div class="chips">${Object.entries(GOALS).map(([k,g])=>chip('goal',k,g.n)).join('')}</div>
+  <div class="g2" style="margin-top:4px">${inp('goalKg','Zielgewicht (optional)','kg','75')}</div></div>
+ <div class="card"><h3>Beschwerden</h3><div class="chips">${Object.entries(COMPLAINTS).map(([k,v])=>chip('complaints',k,v,1)).join('')}</div>
+  <div class="small muted" style="margin-top:8px">Ziel und Beschwerden werden im Plan-Assistenten vorausgewählt. Übungen, die bei deinen Beschwerden belasten können, bekommen einen deutlichen Hinweis.</div></div>
+ <button class="btn ghost block" onclick="wissen('fitnessalter')">Wie wird das berechnet? Quellen</button>`;
+ const nw=badgeNews();if(nw.length)toast('Neues Abzeichen: '+nw.map(b=>b.e+' '+b.n).join(', '));
+}
+function profSet(k,v,multi){const p=S.profile;if(multi){const i=p[k].indexOf(v);i<0?p[k].push(v):p[k].splice(i,1)}else p[k]=p[k]===v&&k==='goal'?'':v;save();renderMe()}
+function profNum(k,v){let n=num(v);const lim={born:[1920,new Date().getFullYear()-12],height:[120,230],waist:[50,180],rhr:[30,120],goalKg:[30,250]}[k];
+ if(n!=null&&lim&&(n<lim[0]||n>lim[1])){toast('Bitte einen realistischen Wert eingeben');renderMe();return}
+ if(k==='born'||k==='rhr')n=n==null?null:Math.round(n);S.profile[k]=n;save();renderMe()}
+function addWeight(v){const n=num(v);if(n==null)return;if(n<30||n>300){toast('Bitte ein realistisches Gewicht eingeben');renderMe();return}
+ const w=S.profile.weights,td=todayIso(),last=w.length?w[w.length-1]:null;
+ const go2=()=>{if(last&&last.d===td)last.kg=n;else w.push({d:td,kg:n});save();renderMe();toast('Gewicht gespeichert')};
+ if(last&&last.d!==td&&Math.abs(n-last.kg)>Math.max(5,dayDiff(last.d,td)*0.3)){window._cf=go2;openSheet(`<h2>Stimmt das?</h2><p class="muted">Seit dem ${fmtIso(last.d)} wären das ${n>last.kg?'+':'−'}${fmtNum(Math.abs(n-last.kg))} kg. Das ist ein ungewöhnlich großer Sprung.</p><div class="row" style="margin-top:18px"><button class="btn ghost grow" onclick="closeSheet();renderMe()">Korrigieren</button><button class="btn pri grow" onclick="closeSheet();window._cf()">Stimmt so</button></div>`);return}
+ go2()}
+
+/* ---------- Fitness-Check mit Anleitung ---------- */
+let fc=null;
+const GUIDE={
+ rhr:['Miss morgens direkt nach dem Aufwachen, noch im Liegen und bevor du aufstehst, Kaffee trinkst oder aufs Handy schaust.','Zwei Finger seitlich an den Hals (unter dem Kieferwinkel) oder innen ans Handgelenk legen – nicht den Daumen nehmen.','60 Sekunden lang die Schläge zählen.','Am besten an 3 Tagen hintereinander messen – Gymhelper nimmt den Mittelwert. Der Ruhepuls einer Sportuhr (Nacht-/Morgenwert) geht auch.','Nicht messen, wenn du krank bist, schlecht geschlafen hast oder nach einer Nachtschicht – dann ist der Puls höher als sonst.'],
+ waist:['Mit nacktem Oberkörper aufrecht stehen, Füße zusammen, Bauch entspannt.','Maßband auf halber Höhe zwischen unterster Rippe und Oberkante des Beckenknochens (seitlich tasten) anlegen – meist knapp über dem Bauchnabel.','Das Band liegt waagerecht rundherum an, ohne einzuschneiden.','Normal ausatmen und am Ende der Ausatmung ablesen. Nicht den Bauch einziehen.','Immer zur gleichen Tageszeit messen, am besten morgens vor dem Frühstück.'],
+ pa:['Denk an die letzten 4–8 Wochen, nicht an deine beste Woche.','Zählen darf alles, wobei du ins Schwitzen kommst: Training, Radfahren, Laufen, schwere körperliche Arbeit am Stück.','Ehrlich sein lohnt sich: Zu gute Angaben machen das Fitnessalter nur scheinbar besser – beim nächsten Check fällt es auf.'],
+ push:['Kurz aufwärmen (z. B. 10 Hampelmänner, 5 lockere Liegestütze), dann 2 Minuten Pause.','Männer: Hände etwas breiter als schulterbreit, Körper von Kopf bis Ferse gerade. Frauen: wie in der Norm auf den Knien (Unterschenkel am Boden, Körper von Kopf bis Knie gerade).','Runter, bis die Brust etwa eine Faust über dem Boden ist, dann ganz durchstrecken.','Ohne Pause so viele saubere Wiederholungen wie möglich. Der Test endet, wenn du pausieren musst oder die Hüfte durchhängt.','Nur saubere Wiederholungen zählen. Bei Schulter- oder Handgelenksbeschwerden den Test weglassen.'],
+ srt:['Barfuß oder in Socken, bequeme Kleidung, freie Fläche ohne Möbel in der Nähe.','Aus dem Stand im Schneidersitz auf den Boden setzen und wieder aufstehen – möglichst ohne Hände, Knie oder Unterarme.','Du startest mit 5 Punkten fürs Hinsetzen und 5 fürs Aufstehen.','Abzug 1 Punkt für jede Hilfe: Hand, Knie, Unterarm, Abstützen am Bein oder Seitwärts-Stützen.','Abzug 0,5 Punkte bei sichtbarem Wackeln oder Gleichgewichtsverlust.','Beste von 2–3 Versuchen zählt. Bei Knie- oder Hüftbeschwerden weglassen.'],
+ grip:['Nur mit einem Handkraft-Messgerät (Dynamometer) möglich – z. B. in Physiopraxis oder Studio.','Aufrecht sitzen oder stehen, Arm locker, 3 Versuche je Hand, bester Wert zählt.'],
+ vo2:['Viele Sportuhren zeigen eine geschätzte VO₂max. Sie ist meist genauer als die Formel, wenn die Uhr regelmäßig Läufe oder Radfahrten mit Puls aufgezeichnet hat.','Cooper-Test: Nach Aufwärmen 12 Minuten so weit laufen wie möglich (z. B. 400-m-Bahn), Strecke in Metern eintragen. Nur wenn du gesund und ans Laufen gewöhnt bist.']
+};
+const guideHTML=k=>`<details class="guide"><summary>Anleitung</summary><ol>${GUIDE[k].map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`;
+function checkWizard(){
+ const p=S.profile,lt=lastTest();
+ if(!fc)fc={sex:p.sex,born:p.born,rhr:[p.rhr??'','',''],waist:p.waist??'',f:lt?lt.paA.f:null,i:lt?lt.paA.i:null,d:lt?lt.paA.d:null,vo2m:'',cooper:'',push:'',srt:'',grip:''};
+ const ch=(k,v,l)=>`<button class="chip ${fc[k]===v?'on':''}" onclick="fcSet('${k}',${typeof v==='string'?`'${v}'`:v})">${l}</button>`;
+ const q=k=>`<div class="small" style="margin:10px 0 6px">${esc(PA_Q[k].q)}</div><div class="chips">${PA_Q[k].o.map(([v,l])=>ch(k,v,l)).join('')}</div>`;
+ const ti=(k,ph,mode='decimal',i)=>`<input inputmode="${mode}" placeholder="${ph}" value="${(i!=null?fc[k][i]:fc[k])??''}" oninput="fc.${k}${i!=null?'['+i+']':''}=this.value">`;
+ openSheet(`<h2>Fitness-Check</h2><p class="small muted" style="margin:0">Zu jedem Punkt gibt es eine Anleitung. Teil 1 ergibt dein Fitnessalter, Teil 2 ist der Kraft-Check (optional). Für Erfolge zählt ein Check höchstens alle 8 Wochen.</p>
+ ${!p.sex||p.sex===''||!p.born?`<div class="sec"><h4>Zu dir</h4><div class="chips">${ch('sex','m','Mann')}${ch('sex','f','Frau')}</div><label class="lbl">Geburtsjahr</label>${ti('born','1993','numeric')}<div class="small muted" style="margin-top:6px">Die Formel gibt es nur getrennt für Männer und Frauen.</div></div>`:''}
+ <div class="sec"><h4>Teil 1 · Fitnessalter</h4>
+  <label class="lbl">Ruhepuls (Schläge pro Minute) – bis zu 3 Morgen</label><div class="g3">${ti('rhr','Tag 1','numeric',0)}${ti('rhr','Tag 2','numeric',1)}${ti('rhr','Tag 3','numeric',2)}</div>${guideHTML('rhr')}
+  <label class="lbl">Taillenumfang (cm)</label>${ti('waist','z. B. 88')}${guideHTML('waist')}
+  <label class="lbl">Deine Aktivität</label>${q('f')}${q('i')}${q('d')}${guideHTML('pa')}
+  <label class="lbl">Optional: gemessene VO₂max (Uhr) oder Cooper-Test</label><div class="g2">${ti('vo2m','VO₂max ml/kg/min')}${ti('cooper','Cooper: Meter','numeric')}</div>${guideHTML('vo2')}</div>
+ <div class="sec"><h4>Teil 2 · Kraft-Check (optional)</h4>
+  <label class="lbl">Liegestütze am Stück${p.sex==='f'||fc.sex==='f'?' (auf den Knien)':''}</label>${ti('push','Anzahl','numeric')}${guideHTML('push')}
+  <label class="lbl">Hinsetzen & Aufstehen (0–10 Punkte)</label><select onchange="fc.srt=this.value"><option value="">nicht gemacht</option>${[10,9.5,9,8.5,8,7.5,7,6.5,6,5.5,5,4.5,4,3.5,3,2.5,2,1.5,1,.5,0].map(v=>`<option value="${v}" ${String(fc.srt)===String(v)?'selected':''}>${fmtNum(v)} Punkte</option>`).join('')}</select>${guideHTML('srt')}
+  <label class="lbl">Handkraft, bessere Hand (kg)</label>${ti('grip','nur mit Messgerät')}${guideHTML('grip')}</div>
+ <button class="btn pri block" style="margin-top:16px" onclick="saveCheck()">Auswerten & speichern</button>`);
+}
+function fcSet(k,v){fc[k]=v;sheetScroll(checkWizard)}
+function saveCheck(force){
+ const p=S.profile,sex=fc.sex||p.sex,born=num(fc.born)||p.born;
+ if(sex!=='m'&&sex!=='f'){toast('Bitte Mann oder Frau wählen – die Formel gibt es nur getrennt');return}
+ if(!born||born<1920||born>new Date().getFullYear()-12){toast('Bitte ein gültiges Geburtsjahr eintragen');return}
+ const rs=fc.rhr.map(num).filter(x=>x!=null);if(rs.some(x=>x<30||x>120)){toast('Ruhepuls bitte zwischen 30 und 120');return}
+ const waist=num(fc.waist);if(waist!=null&&(waist<50||waist>180)){toast('Taillenumfang bitte in cm (50–180)');return}
+ const vo2m=num(fc.vo2m),cooper=num(fc.cooper),push=num(fc.push),srt=fc.srt===''?null:num(fc.srt),grip=num(fc.grip);
+ if(vo2m!=null&&(vo2m<15||vo2m>90)){toast('VO₂max bitte zwischen 15 und 90');return}
+ if(cooper!=null&&(cooper<800||cooper>5000)){toast('Cooper-Strecke bitte in Metern (800–5000)');return}
+ if(push!=null&&(push<0||push>150)){toast('Liegestütze bitte zwischen 0 und 150');return}
+ if(grip!=null&&(grip<5||grip>100)){toast('Handkraft bitte in kg (5–100)');return}
+ const est=vo2m==null&&cooper==null;
+ if(est&&(!rs.length||waist==null||fc.f==null||fc.i==null||fc.d==null)){toast('Für das Fitnessalter fehlen Ruhepuls, Taille oder Aktivität');return}
+ const rhr=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length):null,age=new Date().getFullYear()-born;
+ const pa=fc.f==null?null:(fc.f===0?0:fc.f+fc.i+fc.d);
+ const t={id:uid(),date:todayIso(),sex,age,rhr,waist,paA:{f:fc.f,i:fc.i,d:fc.d},pa:pa??0,vo2m,cooper,push,srt,grip};
+ /* Plausibilität: große Sprünge seit dem letzten Check nachfragen */
+ const lt=lastTest();if(lt&&!force){const dd=Math.max(1,dayDiff(lt.date,t.date)),warn=[];
+  if(rhr!=null&&lt.rhr!=null&&Math.abs(rhr-lt.rhr)>=15)warn.push(`Ruhepuls ${lt.rhr} → ${rhr}`);
+  if(waist!=null&&lt.waist!=null&&Math.abs(waist-lt.waist)>Math.max(6,dd/7))warn.push(`Taille ${fmtNum(lt.waist)} → ${fmtNum(waist)} cm`);
+  if(push!=null&&lt.push!=null&&push-lt.push>Math.max(12,dd/3))warn.push(`Liegestütze ${lt.push} → ${push}`);
+  if(warn.length){window._cf=()=>saveCheck(true);openSheet(`<h2>Stimmt das?</h2><p class="muted">Seit deinem letzten Check vor ${dd} Tagen haben sich Werte ungewöhnlich stark verändert:</p><ul class="cues">${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="small muted">Wenn du anders gemessen hast (andere Tageszeit, nach dem Essen, nach einer Nachtschicht), miss lieber noch einmal nach Anleitung.</p><div class="row" style="margin-top:18px"><button class="btn ghost grow" onclick="sheetBack()">Korrigieren</button><button class="btn pri grow" onclick="closeSheet();window._cf()">Stimmt so</button></div>`);return}}
+ const lastXp=p.tests.filter(x=>x.xp).pop();
+ t.xp=!lastXp||dayDiff(lastXp.date,t.date)>=CHECK_DAYS?XP_CHECK:0;
+ if(lt&&lt.date===t.date)p.tests.pop();
+ p.tests.push(t);if(!p.sex)p.sex=sex;if(!p.born)p.born=born;if(rhr!=null)p.rhr=rhr;if(waist!=null)p.waist=waist;
+ fc=null;save();closeSheet();render();setTimeout(()=>{fitSheet();toast(t.xp?`Fitness-Check gespeichert · +${t.xp} XP`:'Fitness-Check gespeichert (XP gibt es höchstens alle 8 Wochen)')},60);
+}
+function fitSheet(){
+ const tests=S.profile.tests,lt=lastTest();
+ if(!lt){checkWizard();return}
+ const c=testCalc(lt),first=tests.length>1?testCalc(tests[0]):null,age=lt.age,sex=lt.sex;
+ const pr=pushRate(sex,age,lt.push),sr=srtRate(lt.srt);
+ const pts=tests.map(t=>({l:fmtIso(t.date,{day:'2-digit',month:'2-digit'}),v:testCalc(t).fa})).filter(x=>x.v!=null);
+ const next=tests.filter(t=>t.xp).pop(),due=next?addDays(next.date,CHECK_DAYS):todayIso();
+ openSheet(`<h2>Dein Fitnessalter</h2>
+ ${c.fa!=null?`<div class="card" style="text-align:center"><div class="small muted">Ausdauer-Fitnessalter</div><div class="fa-big" style="margin:4px 0;color:${faCol(c.fa,age)}">${c.fa}</div>
+  <div class="small">echtes Alter <b>${age}</b> · VO₂max <b>${fmtNum(c.vo2)}</b> ml/kg/min (${esc(c.src)})</div>
+  <div class="small" style="margin-top:6px;color:${c.fa<age?'var(--ok)':c.fa>age?'var(--warn)':'var(--text)'}">${c.fa<age?`${age-c.fa} Jahre jünger als dein echtes Alter`:c.fa>age?`${c.fa-age} Jahre älter als dein echtes Alter – hier steckt Potenzial`:'genau wie dein echtes Alter'}</div>
+  ${first&&first.fa!=null?`<div class="small muted" style="margin-top:4px">Erster Check: ${first.fa} → heute ${c.fa}</div>`:''}</div>`:''}
+ ${pts.length>1?`<div class="card chart"><h3>Verlauf</h3>${lineChart(pts)}</div>`:''}
+ <div class="card"><h3>Woraus es berechnet wird</h3>
+  ${lt.vo2m!=null?`<div class="kv"><span>Gemessene VO₂max</span><span>${fmtNum(lt.vo2m)}</span></div>`:lt.cooper?`<div class="kv"><span>Cooper-Test</span><span>${lt.cooper} m</span></div>`:
+  `<div class="kv"><span>Ruhepuls</span><span>${lt.rhr} /min</span></div><div class="kv"><span>Taillenumfang</span><span>${fmtNum(lt.waist)} cm</span></div><div class="kv"><span>Aktivitäts-Index</span><span>${fmtNum(lt.pa)} von 14,5</span></div>`}
+  <div class="small muted" style="margin-top:8px">${lt.vo2m==null&&!lt.cooper?'Schätzformel aus der norwegischen HUNT-Studie (Nes et al. 2011). Sie liegt im Mittel ca. ±5–6 ml/kg/min neben einem echten Laufbandtest. ':''}Das Fitnessalter ist das Alter, in dem gesunde Menschen deines Geschlechts im Schnitt diese VO₂max haben (HUNT 3, Loe et al. 2013). Eine Schätzung, keine Diagnose.</div>
+  ${lt.vo2m==null&&!lt.cooper?`<div class="small" style="margin-top:8px"><b>Was es verbessert:</b> regelmäßiges Ausdauer- und Intervalltraining (senkt den Ruhepuls), weniger Bauchumfang und mehr Bewegung im Alltag.</div>`:''}</div>
+ <div class="card"><h3>Kraft-Check</h3>
+  <div class="kv"><span>Liegestütze am Stück${sex==='f'?' (Knie)':''}</span><span>${lt.push!=null?lt.push+' · '+rateHTML(pr):'<span class="muted">–</span>'}</span></div>
+  <div class="kv"><span>Hinsetzen & Aufstehen</span><span>${lt.srt!=null?fmtNum(lt.srt)+'/10 · '+rateHTML(sr):'<span class="muted">–</span>'}</span></div>
+  <div class="kv"><span>Handkraft</span><span>${lt.grip!=null?fmtNum(lt.grip)+' kg':'<span class="muted">–</span>'}</span></div>
+  <div class="small muted" style="margin-top:8px">Liegestütze im Vergleich zu Normwerten für dein Alter (ACSM). Hinsetzen & Aufstehen nach Brito et al. 2012. Die Handkraft wird nur im Verlauf gezeigt. Der Kraft-Check fließt nicht ins Fitnessalter ein – dafür gibt es keine geprüfte Formel.</div></div>
+ <p class="small muted" style="text-align:center">${dayDiff(todayIso(),due)>0?`Nächster Check für Erfolge ab ${fmtIso(due)}. Gleiche Bedingungen = vergleichbare Werte.`:'Ein neuer Check zählt jetzt für Erfolge.'}</p>
+ <button class="btn pri block" onclick="fc=null;checkWizard()">Neuen Fitness-Check starten</button>
+ <button class="btn ghost block" style="margin-top:8px" onclick="wissen('fitnessalter')">Quellen & Grenzen</button>`);sheetReopen=()=>fitSheet();
+}
+
+/* ---------- Erfolge ---------- */
+function achSheet(){
+ const xp=xpTotal(),lv=lvFor(xp),st=streaks(),bd=badges();
+ openSheet(`<h2>Erfolge</h2>
+ <div class="card"><h3 style="margin:0">Level ${lv.l} · ${esc(lv.name)}</h3><div class="small muted">${fmtNum(lv.cur)} / ${lv.need} XP bis Level ${lv.l+1} · insgesamt ${fmtNum(xp)} XP</div><div class="xpbar"><i style="width:${Math.round(lv.cur/lv.need*100)}%"></i></div></div>
+ <div class="row" style="margin-bottom:12px"><div class="stat"><b>${st.cur} 🔥</b><span>geplante Einheiten in Folge (Bestwert ${st.best})</span></div><div class="stat"><b>${st.quote!=null?st.quote+' %':'–'}</b><span>Planerfüllung, letzte 4 Wochen</span></div></div>
+ <div class="card"><h3>Aufgaben</h3>${quests().map(([e,t,s])=>`<div class="kv"><span>${e} ${esc(t)}</span><span class="muted">${esc(s)}</span></div>`).join('')}</div>
+ <div class="card"><h3>Abzeichen</h3><div class="g3">${bd.map((b,i)=>`<div class="bdg ${b.ok?'':'off'}" onclick="badgeInfo(${i})"><b>${b.e}</b>${esc(b.n)}</div>`).join('')}</div></div>
+ <div class="card"><h3>So gibt es XP</h3><ul class="cues small">
+  <li>Training am selben Tag gespeichert (mind. 3 Sätze, 10 min): 50 XP + 3 XP pro Satz (bis 20 Sätze)</li>
+  <li>Geplante Einheit erledigt: +30 XP · Muskelgefühl oder Ausführung notiert: bis +10 XP</li>
+  <li>Höchstens ${XP_DAY} XP pro Tag aus Trainings – Regelmäßigkeit zählt mehr als Masse.</li>
+  <li>Nachträge werden gespeichert, bringen aber keine XP.</li>
+  <li>Fitness-Check: +${XP_CHECK} XP, höchstens alle 8 Wochen · jedes Abzeichen: +${XP_BADGE} XP</li>
+  <li>Die Serie zählt nur geplante Einheiten. Ruhe- und Diensttage unterbrechen sie nicht. Am Folgetag nachgeholt zählt auch.</li>
+  <li>Ungewöhnliche Sprünge (Gewicht, Wiederholungen, Messwerte) fragt die App nach. Keine Rangliste – du misst dich nur mit dir selbst.</li></ul></div>`);sheetReopen=()=>achSheet();
+}
+function badgeInfo(i){const b=badges()[i];toast(b.e+' '+b.n+': '+b.d+(b.ok?' ✓':''))}
+const faCol=(fa,age)=>fa!=null&&age&&fa>age?'var(--warn)':'var(--ok)';
+/* Plausibilität beim Speichern eines Trainings */
+function jumpWarn(w){const out=[];
+ for(const e of w.entries){if(isCardio(e.ex)||isTime(e.ex))continue;const done=e.sets.filter(s=>s.done);if(!done.length)continue;
+  let prev=0;for(const h of histFor(e.ex))if(h.wid!==w.id)for(const s of h.sets)prev=Math.max(prev,s.w||0);
+  const mx=Math.max(...done.map(s=>num(s.w)||0)),mr=Math.max(...done.map(s=>num(s.r)||0)),n=getEx(e.ex).n;
+  if(prev>=5&&mx>prev*1.25&&mx-prev>=5)out.push(`${n}: ${fmtNum(mx)} kg (bisher max. ${fmtNum(prev)} kg)`);
+  if(mr>60)out.push(`${n}: ${mr} Wiederholungen in einem Satz`);
+  if(mx>400)out.push(`${n}: ${fmtNum(mx)} kg`)}
+ return out}
 
 /* ---------- Start ---------- */
 S=loadState();
